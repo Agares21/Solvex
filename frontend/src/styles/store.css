@@ -41,7 +41,7 @@
 }
 .store-hero::before { content: ''; position: absolute; width: 380px; height: 380px; left: -120px; bottom: -220px; border-radius: 50%; background: radial-gradient(circle, rgba(245, 197, 66, 0.25), transparent 65%); }
 .store-eyebrow { margin: 0 0 10px; color: var(--yellow); font-size: 11px; letter-spacing: 3px; font-weight: 700; }
-.store-hero h1 { margin: 0; font-family: var(--serif); font-size: clamp(28px, 4vw, 42px); line-height: 1.15; }
+.store-hero h1 { margin: 0; color: #fff; font-family: var(--serif); font-size: clamp(28px, 4vw, 42px); line-height: 1.15; }
 .store-hero p { color: #d5dfeb; max-width: 460px; }
 .store-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .store-hero .secondary { background: transparent; color: #fff; border-color: #5f7896; }
