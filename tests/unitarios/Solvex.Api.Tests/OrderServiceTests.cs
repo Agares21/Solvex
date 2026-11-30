@@ -44,6 +44,47 @@ public sealed class OrderServiceTests
         Assert.Equal(2, Assert.Single(updated.Details).ProductId);
         Assert.Equal(created.Id, (await Service.GetAsync(created.Id)).Id);
     }
+    private static StoreOrderInput Cart(int productId = 1, int quantity = 2) => new() { Details = [new() { ProductId = productId, Quantity = quantity }] };
+
+    [Fact]
+    public async Task CreateForCustomer_MarksOnlineAndUsesSessionCustomer()
+    {
+        repository.Products[0].Stock = 10;
+        var order = await Service.CreateForCustomerAsync(1, Cart());
+        Assert.True(order.IsOnline);
+        Assert.Equal(1, order.CustomerId);
+        Assert.Equal(25m, order.Total);
+    }
+    [Fact]
+    public async Task CreateForCustomer_RejectsInactiveOrInsufficientStock()
+    {
+        repository.Products[0].Stock = 1;
+        var low = await Assert.ThrowsAsync<StockConflictException>(() => Service.CreateForCustomerAsync(1, Cart(quantity: 2)));
+        Assert.Contains("Solo quedan 1", low.Message);
+        repository.Products[1].Stock = 0;
+        Assert.Contains("agotado", (await Assert.ThrowsAsync<StockConflictException>(() => Service.CreateForCustomerAsync(1, Cart(productId: 2, quantity: 1)))).Message);
+        repository.Products[0].Stock = 50; repository.Products[0].IsActive = false;
+        await Assert.ThrowsAsync<StockConflictException>(() => Service.CreateForCustomerAsync(1, Cart()));
+        await Assert.ThrowsAsync<ValidationException>(() => Service.CreateForCustomerAsync(1, new StoreOrderInput()));
+        Assert.Empty(repository.Items);
+    }
+    [Fact]
+    public async Task GetForCustomer_HidesOtherCustomersOrders()
+    {
+        var created = await Service.CreateAsync(Input());
+        Assert.Equal(created.Id, (await Service.GetForCustomerAsync(1, created.Id)).Id);
+        await Assert.ThrowsAsync<OrderNotFoundException>(() => Service.GetForCustomerAsync(2, created.Id));
+    }
+    [Fact]
+    public async Task UpdateStatus_AdvancesButDeliveredIsFinal()
+    {
+        var created = await Service.CreateAsync(Input());
+        Assert.Equal(OrderStatus.InProgress, (await Service.UpdateStatusAsync(created.Id, new() { Status = OrderStatus.InProgress })).Status);
+        Assert.Equal(OrderStatus.Delivered, (await Service.UpdateStatusAsync(created.Id, new() { Status = OrderStatus.Delivered })).Status);
+        await Assert.ThrowsAsync<OrderStatusConflictException>(() => Service.UpdateStatusAsync(created.Id, new() { Status = OrderStatus.Pending }));
+        await Assert.ThrowsAsync<OrderNotFoundException>(() => Service.UpdateStatusAsync(99, new() { Status = OrderStatus.Pending }));
+    }
+
     private sealed class FakeOrders : IOrderRepository
     {
         public List<Product> Products { get; } = [new() { Id = 1, Code = "CUA", Name = "Cuaderno", Price = 12.50m }, new() { Id = 2, Code = "LAP", Name = "Lápiz", Price = 5m }];

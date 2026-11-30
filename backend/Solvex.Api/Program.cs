@@ -12,7 +12,9 @@ builder.Services.AddSwaggerGen(options => {
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "Solvex.Api.xml"));
     options.SupportNonNullableReferenceTypes();
     options.MapType<decimal>(() => new Microsoft.OpenApi.Models.OpenApiSchema { Type = "number", Format = "decimal" });
+    options.AddBearerToSwagger();
 });
+builder.AddSolvexAuth();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddDbContext<SolvexDbContext>(options => options.UseSqlServer(
@@ -34,13 +36,19 @@ builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IMockupRepository, MockupRepository>();
 builder.Services.AddScoped<IMockupService, MockupService>();
+builder.Services.AddScoped<ICatalogService, CatalogService>();
 var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
+// Swagger va antes de la autorización: la política global exige rol de personal en todo lo demás.
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
+await app.SeedInitialAdminAsync();
 app.Run();
 public partial class Program { }

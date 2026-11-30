@@ -19,4 +19,7 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
     }
     [HttpPut("{id:int}"), ProducesResponseType(typeof(OrderDto), 200), ProducesResponseType(400), ProducesResponseType(404)]
     public async Task<IActionResult> Update(int id, OrderInput input, CancellationToken ct) => Ok(await service.UpdateAsync(id, input, ct));
+    /// <summary>Cambia el estado del pedido: Pending, InProgress o Delivered. Un pedido entregado no vuelve atrás.</summary>
+    [HttpPut("{id:int}/status"), ProducesResponseType(typeof(OrderDto), 200), ProducesResponseType(400), ProducesResponseType(404), ProducesResponseType(409)]
+    public async Task<IActionResult> UpdateStatus(int id, OrderStatusInput input, CancellationToken ct) => Ok(await service.UpdateStatusAsync(id, input, ct));
 }

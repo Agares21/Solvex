@@ -50,6 +50,13 @@ public sealed class ProductServiceTests
         Assert.Single(repository.Items);
     }
     [Fact]
+    public async Task Category_DefaultsToOtrosAndOnlyAcceptsKnownValues()
+    {
+        Assert.Equal("Otros", (await Service.CreateAsync(Valid)).Category);
+        Assert.Equal("Cuadernos", (await Service.CreateAsync(Valid with { Code = "C2", Name = "Cuaderno 2", Category = " cuadernos " })).Category);
+        await Assert.ThrowsAsync<System.ComponentModel.DataAnnotations.ValidationException>(() => Service.CreateAsync(Valid with { Code = "C3", Name = "Otro", Category = "Juguetes" }));
+    }
+    [Fact]
     public async Task Get_ReturnsProduct()
     {
         var created = await Service.CreateAsync(Valid);

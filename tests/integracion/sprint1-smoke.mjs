@@ -1,9 +1,11 @@
 // Solo desarrollo: crea dos productos nuevos y conserva sus movimientos. No elimina datos.
 import assert from 'node:assert/strict';
+import { login } from './login.mjs';
 const base = process.env.SOLVEX_TEST_API_URL?.replace(/\/$/, '');
 if (!base) throw new Error('Define SOLVEX_TEST_API_URL apuntando a una API de desarrollo.');
+const authorization = await login(base);
 async function send(path, method = 'GET', body, expected = 200) {
-  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: authorization }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await response.text();
   assert.equal(response.status, expected, `${method} ${path}: ${response.status} ${text}`);
   return { response, data: text ? JSON.parse(text) : undefined };
@@ -41,7 +43,7 @@ await send('/availability', 'POST', { items: [{ productId: first.id, quantity: 0
 await send('/availability', 'POST', { items: [{ productId: first.id, quantity: 1 }, { productId: first.id, quantity: 1 }] }, 400);
 await send('/availability', 'POST', { items: [{ productId: 2147483647, quantity: 1 }] }, 404);
 // Dos salidas de 7 sobre un saldo de 10: exactamente una debe guardar.
-const exits = await Promise.all([1, 2].map(() => fetch(`${base}${path}/movements`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'Exit', quantity: 7, reason: 'Prueba concurrente' }) })));
+const exits = await Promise.all([1, 2].map(() => fetch(`${base}${path}/movements`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: authorization }, body: JSON.stringify({ type: 'Exit', quantity: 7, reason: 'Prueba concurrente' }) })));
 assert.deepEqual(exits.map(r => r.status).sort(), [201, 409]);
 await Promise.all(exits.map(r => r.text()));
 assert.equal((await send(path)).data.stock, 3);

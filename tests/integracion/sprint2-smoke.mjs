@@ -1,9 +1,11 @@
 // Solo desarrollo: conserva proveedores, productos, compras y movimientos propios de prueba.
 import assert from 'node:assert/strict';
+import { login } from './login.mjs';
 const base = process.env.SOLVEX_TEST_API_URL?.replace(/\/$/, '');
 if (!base) throw new Error('Define SOLVEX_TEST_API_URL para una API de desarrollo migrada.');
+const authorization = await login(base);
 async function send(path, method = 'GET', body, expected = 200) {
-  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: authorization }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await response.text();
   assert.equal(response.status, expected, `${method} ${path}: ${text}`);
   return { response, data: text ? JSON.parse(text) : undefined };

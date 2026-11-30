@@ -6,6 +6,9 @@ using Solvex.Api.Repositories;
 namespace Solvex.Api.Services;
 
 public sealed class OrderNotFoundException() : Exception("El pedido no existe.");
+public sealed class OrderStatusConflictException(string message) : Exception(message);
+/// <summary>Un producto del carrito ya no está activo o no tiene unidades suficientes.</summary>
+public sealed class StockConflictException(string message) : Exception(message);
 
 public interface IOrderService
 {
@@ -13,12 +16,17 @@ public interface IOrderService
     Task<OrderDto> GetAsync(int id, CancellationToken ct = default);
     Task<OrderDto> CreateAsync(OrderInput input, CancellationToken ct = default);
     Task<OrderDto> UpdateAsync(int id, OrderInput input, CancellationToken ct = default);
+    Task<OrderDto> UpdateStatusAsync(int id, OrderStatusInput input, CancellationToken ct = default);
+    /// <summary>Pedido de la tienda en línea: exige productos activos con unidades suficientes.</summary>
+    Task<OrderDto> CreateForCustomerAsync(int customerId, StoreOrderInput input, CancellationToken ct = default);
+    /// <summary>Devuelve el pedido solo si pertenece al cliente; si no, responde como inexistente.</summary>
+    Task<OrderDto> GetForCustomerAsync(int customerId, int id, CancellationToken ct = default);
 }
 
 public sealed class OrderService(IOrderRepository repository) : IOrderService
 {
     public async Task<IReadOnlyList<OrderSummaryDto>> ListAsync(CancellationToken ct = default) => (await repository.ListAsync(ct))
-        .Select(o => new OrderSummaryDto(o.Id, o.CustomerId, o.Customer.Name, o.RegisteredAt, o.Status, o.Total)).ToList();
+        .Select(o => new OrderSummaryDto(o.Id, o.CustomerId, o.Customer.Name, o.RegisteredAt, o.Status, o.Total, o.IsOnline)).ToList();
     public async Task<OrderDto> GetAsync(int id, CancellationToken ct = default) => Map(await repository.FindAsync(id, ct) ?? throw new OrderNotFoundException());
     public async Task<OrderDto> CreateAsync(OrderInput input, CancellationToken ct = default)
     {
@@ -40,6 +48,39 @@ public sealed class OrderService(IOrderRepository repository) : IOrderService
         EnsureTotal(order.Total);
         await repository.SaveAsync(ct);
         return Map(await repository.FindAsync(id, ct) ?? throw new OrderNotFoundException());
+    }
+    public async Task<OrderDto> UpdateStatusAsync(int id, OrderStatusInput input, CancellationToken ct = default)
+    {
+        Validator.ValidateObject(input, new ValidationContext(input), true);
+        var order = await repository.FindForUpdateAsync(id, ct) ?? throw new OrderNotFoundException();
+        var next = input.Status!.Value;
+        if (order.Status == OrderStatus.Delivered && next != OrderStatus.Delivered)
+            throw new OrderStatusConflictException("El pedido ya fue entregado y no puede cambiar de estado.");
+        order.Status = next;
+        await repository.SaveAsync(ct);
+        return Map(await repository.FindAsync(id, ct) ?? throw new OrderNotFoundException());
+    }
+    public async Task<OrderDto> CreateForCustomerAsync(int customerId, StoreOrderInput input, CancellationToken ct = default)
+    {
+        Validator.ValidateObject(input, new ValidationContext(input), true);
+        var prepared = await ValidateAndPrepareAsync(new OrderInput { CustomerId = customerId, Details = input.Details, Observations = input.Observations }, ct);
+        var products = (await repository.ProductsAsync(prepared.Select(d => d.ProductId).ToArray(), ct)).ToDictionary(p => p.Id);
+        foreach (var detail in prepared)
+        {
+            var product = products[detail.ProductId];
+            if (!product.IsActive) throw new StockConflictException($"«{product.Name}» ya no está disponible en la tienda.");
+            if (product.Stock < detail.Quantity)
+                throw new StockConflictException(product.Stock == 0 ? $"«{product.Name}» está agotado." : $"Solo quedan {product.Stock} unidades de «{product.Name}».");
+        }
+        var order = new Order { CustomerId = customerId, RegisteredAt = DateTimeOffset.UtcNow, Observations = Clean(input.Observations), Details = prepared, IsOnline = true };
+        order.Total = order.Details.Sum(d => d.Subtotal);
+        EnsureTotal(order.Total);
+        return Map(await repository.AddAsync(order, ct));
+    }
+    public async Task<OrderDto> GetForCustomerAsync(int customerId, int id, CancellationToken ct = default)
+    {
+        var order = await repository.FindAsync(id, ct);
+        return order is not null && order.CustomerId == customerId ? Map(order) : throw new OrderNotFoundException();
     }
     private async Task<List<OrderDetail>> ValidateAndPrepareAsync(OrderInput input, CancellationToken ct)
     {
@@ -64,5 +105,5 @@ public sealed class OrderService(IOrderRepository repository) : IOrderService
     }
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static OrderDto Map(Order order) => new(order.Id, order.CustomerId, order.Customer.Name, order.RegisteredAt, order.Status, order.Observations, order.Total,
-        order.Details.OrderBy(d => d.Id).Select(d => new OrderDetailDto(d.Id, d.ProductId, d.Product.Code, d.Product.Name, d.Quantity, d.UnitPrice, d.Subtotal)).ToList());
+        order.Details.OrderBy(d => d.Id).Select(d => new OrderDetailDto(d.Id, d.ProductId, d.Product.Code, d.Product.Name, d.Quantity, d.UnitPrice, d.Subtotal)).ToList(), order.IsOnline);
 }

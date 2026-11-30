@@ -11,6 +11,8 @@ public sealed class Order
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public string? Observations { get; set; }
     public decimal Total { get; set; }
+    /// <summary>True cuando el cliente hizo el pedido desde la tienda en línea.</summary>
+    public bool IsOnline { get; set; }
     public List<OrderDetail> Details { get; set; } = [];
 }
 

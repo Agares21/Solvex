@@ -1,5 +1,33 @@
 # SOLVEX — Gestión de librería
 
+## Inicio de sesión y roles
+
+La API usa **JWT** (`Authorization: Bearer <token>`). Toda ruta exige un usuario del personal (rol `Admin` o `Employee`), salvo `POST /api/auth/login` y `POST /api/auth/register`. `/api/users` es solo para administradores. El login admite 10 intentos por minuto por IP; las contraseñas se guardan con hash (`PasswordHasher` de ASP.NET Core Identity).
+
+| Rol | Qué puede hacer |
+| --- | --- |
+| Administrador (`Admin`) | Todo el panel, más crear cuentas del personal y bloquearlas o activarlas en **Usuarios**. |
+| Personal (`Employee`) | Todo el panel de gestión excepto Usuarios. |
+| Cliente (`Customer`) | Se registra desde `/registro`. No accede al panel; entra a `/tienda`, donde irá el catálogo. |
+
+Aplicar las migraciones nuevas (`AddUsers` y `CatalogCategoriesAndOnlineOrders`) sobre la base existente, sin recrearla:
+
+```powershell
+dotnet ef database update --project backend/Solvex.Api
+```
+
+Al iniciar con el perfil `http`, la API crea el **administrador inicial** si todavía no existe ninguno: `admin@lacentral.bo` / `Admin2026!`. Los valores están en `backend/Solvex.Api/Properties/launchSettings.json` (`Auth__InitialAdmin__*` y `Jwt__Key`) y son **solo para desarrollo**: cambia la contraseña desde **Mi cuenta** después del primer ingreso. Fuera de Development es obligatorio definir `Jwt__Key` (mínimo 32 caracteres), por ejemplo con `dotnet user-secrets set "Jwt:Key" "<clave>" --project backend/Solvex.Api`.
+
+## Tienda en línea (clientes)
+
+`/tienda` es el catálogo público: cualquiera puede verlo sin cuenta. Muestra solo productos activos, con búsqueda, categorías, orden por precio y estado de existencias (Disponible, Últimas unidades con 5 o menos, Agotado). El carrito se guarda en el navegador (`lacentral.cart`); al confirmar se pide iniciar sesión como cliente. La API vuelve a comprobar que cada producto siga activo y con unidades suficientes antes de registrar el pedido (409 si no). Los pedidos de la tienda llegan a **Pedidos** del panel con la marca «En línea», y el personal puede cambiar su estado (Pendiente → En proceso → Entregado). En **Mis pedidos** el cliente ve sus pedidos y maquetas, el avance de cada uno y el saldo pendiente.
+
+Los productos tienen ahora una **categoría** (Cuadernos, Escritura, Arte y manualidades, Útiles escolares, Libros, Oficina, Maquetas y material, Otros), que se elige en el formulario del producto. Los productos existentes quedan en «Otros» al aplicar la migración `CatalogCategoriesAndOnlineOrders`. Las portadas del catálogo se dibujan por categoría, así que no hacen falta imágenes.
+
+Endpoints nuevos: `GET /api/catalog/products?search=&category=`, `GET /api/catalog/products/{id}`, `GET /api/catalog/categories` (públicos); `GET /api/me/history`, `GET /api/me/orders/{id}`, `POST /api/me/orders`, `GET /api/me/mockups/{id}` (solo clientes, cada uno ve lo propio); `PUT /api/orders/{id}/status` (personal).
+
+En React, la sesión se guarda en `localStorage` (`lacentral.session`) y se cierra sola cuando vence el token (8 horas) o cuando la API responde 401. Las pruebas `npm.cmd run test:api` y los scripts `tests/integracion/*.mjs` inician sesión con `SOLVEX_TEST_EMAIL` y `SOLVEX_TEST_PASSWORD` o, si no están definidas, con el administrador inicial.
+
 **Nombres únicos de productos:** al registrar o editar, no se puede repetir un nombre, aunque cambien las mayúsculas o los espacios exteriores, incluso si el producto anterior está inactivo. Backend y SQL Server devuelven un conflicto que se muestra en el formulario. Para actualizar otra base, revisar la [migración y preparación de duplicados existentes](docs/product-names.md).
 
 ## Aplicación integrada — Sprint 2

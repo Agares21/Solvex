@@ -54,7 +54,10 @@ public sealed class ProductService(IProductRepository repository)
     private static ProductInput Validate(ProductInput input)
     {
         Validator.ValidateObject(input, new ValidationContext(input), true);
-        var normalized = input with { Code = input.Code.Trim().ToUpperInvariant(), Name = input.Name.Trim(), Description = input.Description?.Trim() };
+        var category = string.IsNullOrWhiteSpace(input.Category) ? ProductCategories.Default : input.Category.Trim();
+        var known = ProductCategories.All.FirstOrDefault(c => string.Equals(c, category, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ValidationException("Selecciona una categoría válida.");
+        var normalized = input with { Code = input.Code.Trim().ToUpperInvariant(), Name = input.Name.Trim(), Description = input.Description?.Trim(), Category = known };
         Validator.ValidateObject(normalized, new ValidationContext(normalized), true);
         if (decimal.Round(normalized.Price!.Value, 2) != normalized.Price.Value)
             throw new ValidationException("El precio admite como máximo dos decimales.");
@@ -64,6 +67,6 @@ public sealed class ProductService(IProductRepository repository)
     {
         if (await repository.NameExistsAsync(name, id, ct)) throw new DuplicateProductNameException();
     }
-    private static void Apply(Product p, ProductInput input) { p.Code = input.Code; p.Name = input.Name; p.Description = input.Description; p.Price = input.Price!.Value; }
-    private static ProductDto Map(Product p) => new(p.Id, p.Code, p.Name, p.Description, p.Price, p.IsActive);
+    private static void Apply(Product p, ProductInput input) { p.Code = input.Code; p.Name = input.Name; p.Description = input.Description; p.Price = input.Price!.Value; p.Category = input.Category ?? ProductCategories.Default; }
+    private static ProductDto Map(Product p) => new(p.Id, p.Code, p.Name, p.Description, p.Price, p.IsActive, p.Category);
 }

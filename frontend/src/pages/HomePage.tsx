@@ -29,6 +29,10 @@ const modules = [
   { to: '/availability', icon: '🔎', title: 'Disponibilidad', text: 'Comprueba si hay unidades antes de atender.', accent: '#e99142', soft: '#ffeadb' },
   { to: '/suppliers', icon: '🚚', title: 'Proveedores', text: 'Consulta y registra a tus proveedores.', accent: '#d94b43', soft: '#fde4e1' },
   { to: '/purchases', icon: '🛒', title: 'Compras', text: 'Registra compras y recibe la mercadería.', accent: '#243b5a', soft: '#e9edf3' },
+  { to: '/orders', icon: '📋', title: 'Pedidos', text: 'Atiende pedidos de mostrador y de la tienda en línea.', accent: '#3f8f6b', soft: '#e3f4ea' },
+  { to: '/maquetas', icon: '🧩', title: 'Maquetas', text: 'Sigue los trabajos a pedido, sus pagos y entregas.', accent: '#bd6336', soft: '#fbe6da' },
+  { to: '/customers', icon: '👥', title: 'Clientes', text: 'Consulta el historial de cada cliente.', accent: '#5f7d95', soft: '#e6edf3' },
+  { to: '/tienda', icon: '🏬', title: 'Tienda en línea', text: 'Mira el catálogo tal como lo ven tus clientes.', accent: '#d94b43', soft: '#fde4e1' },
 ];
 
 const vars = (values: Record<string, string | number>) => values as CSSProperties;

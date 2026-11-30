@@ -86,7 +86,7 @@ function PedidosPage() {
             {loading
               ? <tr><td colSpan="6" role="status">Cargando pedidos…</td></tr>
               : filtrados.map(p => <tr key={p.id}>
-                <td className="pedido-codigo">{codigoPedido(p.id)}</td>
+                <td className="pedido-codigo">{codigoPedido(p.id)}{p.isOnline && <span className="pedido-online" title="Hecho por el cliente desde la tienda en línea">En línea</span>}</td>
                 <td>{p.customerName}</td>
                 <td>{fecha(p.registeredAt)}</td>
                 <td>{money(p.total)}</td>

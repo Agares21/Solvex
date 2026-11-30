@@ -4,7 +4,14 @@
       "commandName": "Project",
       "launchBrowser": false,
       "applicationUrl": "http://localhost:5080",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "Cors__AllowedOrigins__0": "http://localhost:5173" }
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Cors__AllowedOrigins__0": "http://localhost:5173",
+        "Jwt__Key": "solo-desarrollo-local-la-central-cambiar-en-produccion-2026",
+        "Auth__InitialAdmin__FullName": "Administrador La Central",
+        "Auth__InitialAdmin__Email": "admin@lacentral.bo",
+        "Auth__InitialAdmin__Password": "Admin2026!"
+      }
     }
   }
 }

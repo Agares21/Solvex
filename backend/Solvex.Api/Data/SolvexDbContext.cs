@@ -15,6 +15,7 @@ public sealed class SolvexDbContext(DbContextOptions<SolvexDbContext> options) :
     public DbSet<OrderDetail> OrderDetails => Set<OrderDetail>();
     public DbSet<Mockup> Mockups => Set<Mockup>();
     public DbSet<MockupPayment> MockupPayments => Set<MockupPayment>();
+    public DbSet<User> Users => Set<User>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var product = modelBuilder.Entity<Product>();
@@ -32,6 +33,8 @@ public sealed class SolvexDbContext(DbContextOptions<SolvexDbContext> options) :
         product.Property(p => p.Description).HasMaxLength(1000);
         product.Property(p => p.Price).HasPrecision(10, 2);
         product.Property(p => p.Stock).HasDefaultValue(0);
+        product.Property(p => p.Category).HasMaxLength(40).IsRequired().HasDefaultValue(ProductCategories.Default);
+        product.HasIndex(p => new { p.IsActive, p.Category });
 
         var movement = modelBuilder.Entity<InventoryMovement>();
         movement.ToTable("InventoryMovements", table => {
@@ -97,6 +100,7 @@ public sealed class SolvexDbContext(DbContextOptions<SolvexDbContext> options) :
         order.Property(o => o.Status).HasConversion<string>().HasMaxLength(10);
         order.Property(o => o.Observations).HasMaxLength(1000);
         order.Property(o => o.Total).HasPrecision(18, 2);
+        order.Property(o => o.IsOnline).HasDefaultValue(false);
         order.HasOne(o => o.Customer).WithMany(c => c.Orders).HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
         order.HasIndex(o => new { o.CustomerId, o.RegisteredAt, o.Id });
 
@@ -135,5 +139,17 @@ public sealed class SolvexDbContext(DbContextOptions<SolvexDbContext> options) :
         payment.Property(p => p.Note).HasMaxLength(300);
         payment.HasOne(p => p.Mockup).WithMany(m => m.Payments).HasForeignKey(p => p.MockupId).OnDelete(DeleteBehavior.Restrict);
         payment.HasIndex(p => new { p.MockupId, p.PaidAt, p.Id });
+
+        var user = modelBuilder.Entity<User>();
+        user.ToTable("Users", table => table.HasCheckConstraint("CK_Users_Role", "[Role] IN ('Admin', 'Employee', 'Customer')"));
+        user.HasKey(u => u.Id);
+        user.Property(u => u.FullName).HasMaxLength(150).IsRequired();
+        user.Property(u => u.Email).HasMaxLength(254).IsRequired();
+        user.HasIndex(u => u.Email).IsUnique();
+        user.Property(u => u.PasswordHash).HasMaxLength(500).IsRequired();
+        user.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+        user.Property(u => u.IsActive).HasDefaultValue(true);
+        user.HasOne(u => u.Customer).WithMany().HasForeignKey(u => u.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        user.HasIndex(u => u.CustomerId).IsUnique().HasFilter("[CustomerId] IS NOT NULL");
     }
 }

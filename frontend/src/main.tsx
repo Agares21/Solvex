@@ -4,4 +4,5 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './routes/App';
 import './styles/global.css';
 import './styles/inventory.css';
+import './styles/auth.css';
 createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><App/></BrowserRouter></StrictMode>);

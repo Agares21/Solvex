@@ -1,12 +1,14 @@
 // Ejecutar solamente contra una base de desarrollo: deja un producto de prueba inactivo.
 import assert from 'node:assert/strict';
+import { login } from './login.mjs';
 const base = process.env.SOLVEX_TEST_API_URL;
 if (!base) throw new Error('Define SOLVEX_TEST_API_URL, por ejemplo http://localhost:5080/api');
 const origin = process.env.SOLVEX_TEST_ORIGIN ?? 'http://localhost:5173';
 const url = base.replace(/\/$/, '');
+const authorization = await login(url);
 const key = Date.now();
 const input = { code: `TEST-${key}`, name: `Cuaderno cuadriculado ${key}`, description: 'Prueba de integración SCRUM-11', price: 12.5 };
-const send = (path, method = 'GET', body) => fetch(`${url}${path}`, { method, headers: { 'Content-Type': 'application/json', Origin: origin }, body: body === undefined ? undefined : JSON.stringify(body) });
+const send = (path, method = 'GET', body) => fetch(`${url}${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: authorization, Origin: origin }, body: body === undefined ? undefined : JSON.stringify(body) });
 let response = await send('/products');
 assert.equal(response.status, 200);
 assert.equal(response.headers.get('access-control-allow-origin'), origin);

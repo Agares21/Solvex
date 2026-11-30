@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ordersApi } from "../services/sprint3";
-import { claseEstado, codigoPedido, estadoPedido, fecha, money } from "./pedidosFormato";
+import { ESTADOS_PEDIDO, claseEstado, codigoPedido, estadoPedido, fecha, money } from "./pedidosFormato";
 import "./PedidoDetallePage.css";
 
 function PedidoDetallePage() {
   const { id } = useParams(), navigate = useNavigate();
   const [pedido, setPedido] = useState(null), [error, setError] = useState(null), [version, setVersion] = useState(0);
+  const [guardando, setGuardando] = useState(false), [aviso, setAviso] = useState(null);
+
+  async function cambiarEstado(status) {
+    setGuardando(true); setAviso(null);
+    try { const actualizado = await ordersApi.updateStatus(pedido.id, status); setPedido(actualizado); setAviso({ ok: true, texto: `Pedido marcado como «${estadoPedido(status)}».` }); }
+    catch (e) { setAviso({ ok: false, texto: e.message }); }
+    finally { setGuardando(false); }
+  }
 
   useEffect(() => {
     const controller = new AbortController(); setPedido(null); setError(null);
@@ -36,6 +44,13 @@ function PedidoDetallePage() {
         <div><h1>Detalle del pedido</h1><p>Información completa del pedido registrado.</p></div>
         <span className={claseEstado(pedido.status)}>{estado}</span>
       </div>
+      <div className="pedido-estado-acciones" role="group" aria-label="Cambiar estado del pedido">
+        {pedido.status === "Delivered"
+          ? <span className="muted">Pedido entregado: ya no cambia de estado.</span>
+          : Object.keys(ESTADOS_PEDIDO).filter(s => s !== pedido.status).map(s =>
+            <button key={s} type="button" className={s === "Delivered" ? "" : "secondary"} disabled={guardando} onClick={() => cambiarEstado(s)}>Marcar como {ESTADOS_PEDIDO[s].toLowerCase()}</button>)}
+      </div>
+      {aviso && <p className={`notice ${aviso.ok ? "success" : "error"}`} role={aviso.ok ? "status" : "alert"}>{aviso.texto}</p>}
     </div>
     <div className="pedido-detalle-grid">
       <section className="pedido-detalle-card"><h2>Información general</h2>
@@ -44,6 +59,7 @@ function PedidoDetallePage() {
           <div><span>Cliente</span><strong><Link to={`/customers/${pedido.customerId}`} title="Ver historial del cliente">{pedido.customerName}</Link></strong></div>
           <div><span>Fecha de registro</span><strong>{fecha(pedido.registeredAt)}</strong></div>
           <div><span>Estado actual</span><strong>{estado}</strong></div>
+          <div><span>Origen</span><strong>{pedido.isOnline ? "Tienda en línea" : "Mostrador"}</strong></div>
         </div>
       </section>
       <section className="pedido-detalle-card"><h2>Productos del pedido</h2>

@@ -27,13 +27,24 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
             MockupNotFoundException => 404,
             PaymentConflictException => 409,
             MockupStatusConflictException => 409,
+            InvalidCredentialsException => 401,
+            UnauthorizedAccessException => 401,
+            InactiveUserException => 403,
+            DuplicateEmailException => 409,
+            UserNotFoundException => 404,
+            UserConflictException => 409,
+            OrderStatusConflictException => 409,
+            StockConflictException => 409,
             DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } } => 409,
             _ => 500
         };
         if (status == 500) logger.LogError(error, "Error procesando {Path}", context.Request.Path);
         var duplicateName = error is DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } sql }
             && sql.Message.Contains("IX_Products_NormalizedName", StringComparison.Ordinal);
+        var duplicateEmail = error is DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } emailSql }
+            && emailSql.Message.Contains("IX_Users_Email", StringComparison.Ordinal);
         var message = duplicateName ? "Ya existe un producto con ese nombre."
+            : duplicateEmail ? "Ya existe una cuenta con ese correo."
             : status == 500 ? "No se pudo completar la operación. Inténtalo nuevamente."
             : error is DbUpdateException && status == 409 ? "El registro entra en conflicto con un identificador o recepción existente." : error.Message;
         await Results.Problem(statusCode: status, title: message, extensions: new Dictionary<string, object?> { ["traceId"] = context.TraceIdentifier }).ExecuteAsync(context);

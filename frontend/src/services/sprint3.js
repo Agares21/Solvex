@@ -12,6 +12,8 @@ export const ordersApi = {
   list: (signal) => request('/orders', { signal }),
   get: (id, signal) => request(`/orders/${id}`, { signal }),
   create: (input) => request('/orders', { method: 'POST', body: JSON.stringify(input) }),
+  /** Pending → InProgress → Delivered; un pedido entregado ya no cambia. */
+  updateStatus: (id, status) => request(`/orders/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
 };
 
 export const mockupsApi = {
