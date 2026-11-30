@@ -3,6 +3,7 @@ import { suppliersApi } from '../../services/purchasing';
 import ProveedorForm from './components/proveedores/ProveedorForm';
 import SupplierModal from './components/SupplierModal';
 import './App.css';
+import { HowTo } from '../../components/HowTo';
 
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState([]);
@@ -24,6 +25,10 @@ export default function SuppliersPage() {
   }
   return <div className="sprint2">
     <section className="welcome-section"><div><span className="eyebrow">ABASTECIMIENTO</span><h2>Nuestros proveedores</h2><p>Consulta y registra los contactos de tu librería.</p></div><div className="welcome-decoration" aria-hidden="true">📚</div></section>
+    <HowTo>
+      <p>Los <strong>proveedores</strong> son las empresas o personas que te venden la mercadería. Registra su nombre, su identificador (NIT o CI) y al menos un teléfono o correo.</p>
+      <p>Después podrás elegirlos al registrar una <strong>compra</strong>.</p>
+    </HowTo>
     {message && <p className="notice success" role="status">{message}</p>}
     {error && <div className="notice error" role="alert">{error} <button onClick={() => setVersion(v => v + 1)}>Reintentar</button></div>}
     <section className="stats-grid"><div className="stat-card"><div className="stat-icon yellow">👥</div><div><span>Total de proveedores</span><h3>{loading || error ? '—' : suppliers.length}</h3><small>Registrados en SQL Server</small></div></div><div className="stat-card"><div className="stat-icon blue">✉</div><div><span>Con correo</span><h3>{loading || error ? '—' : suppliers.filter(s => s.email).length}</h3><small>Contactos por correo</small></div></div><div className="stat-card"><div className="stat-icon orange">☎</div><div><span>Con teléfono</span><h3>{loading || error ? '—' : suppliers.filter(s => s.phone).length}</h3><small>Contactos telefónicos</small></div></div></section>

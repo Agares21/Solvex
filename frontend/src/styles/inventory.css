@@ -99,3 +99,53 @@ fieldset:disabled button {
   .inventory-grid { gap: 18px; }
   .movement-list li > div { flex-wrap: wrap; }
 }
+
+/* Disponibilidad: lista del cliente + veredicto */
+.availability-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 22px; align-items: start; }
+.availability-layout > :only-child { grid-column: 1 / -1; max-width: 900px; }
+.availability-builder { display: grid; gap: 16px; }
+.availability-builder h2 { margin: 0; }
+.availability-empty { text-align: center; padding: 26px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); }
+.availability-empty span { font-size: 32px; }
+.availability-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.availability-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) 150px 110px 36px; gap: 12px; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 12px; background: #fffdf9;
+  animation: ep-fade-up 0.35s var(--ease-out) backwards; transition: border-color 0.3s ease, background 0.3s ease;
+}
+.availability-line.ok { border-left-color: #3f8f6b; background: #f3faf6; }
+.availability-line.missing { border-left-color: var(--red); background: #fdf3f2; }
+.availability-line.warn { border-left-color: var(--orange); }
+.availability-line-info { display: flex; flex-direction: column; min-width: 0; }
+.availability-line-info strong { color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.availability-line-info small { color: var(--muted); }
+.availability-qty { font-size: 0; }
+.availability-qty input { margin: 0; font-size: 14px; }
+.availability-state { font-size: 13px; font-weight: 700; }
+.availability-line.ok .availability-state { color: #23704a; }
+.availability-line.missing .availability-state { color: var(--red-dark); }
+.availability-line.warn .availability-state { color: #9a4f12; }
+.availability-remove { padding: 6px 10px; font-size: 16px; }
+.availability-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.availability-footer .actions { margin: 0; }
+.availability-verdict { position: sticky; top: 20px; text-align: center; animation: ep-fade-up 0.45s var(--ease-out); }
+.availability-verdict-icon { font-size: 42px; display: inline-block; animation: verdict-pop 0.6s var(--ease-out); }
+@keyframes verdict-pop { 0% { transform: scale(0.3) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.15) rotate(6deg); } 100% { transform: none; opacity: 1; } }
+.availability-verdict h2 { margin: 8px 0 4px; }
+.availability-missing { text-align: left; margin: 12px 0; padding: 12px 12px 12px 30px; border-radius: 10px; background: #fdf3f2; font-size: 13px; line-height: 1.6; }
+.availability-verdict-actions { display: grid; gap: 8px; margin-top: 12px; }
+.availability-note { font-size: 12px; margin-top: 12px; }
+@media (max-width: 1050px) { .availability-layout { grid-template-columns: 1fr; } .availability-verdict { position: static; } }
+@media (max-width: 640px) { .availability-line { grid-template-columns: 1fr 36px; } .availability-qty, .availability-state { grid-column: 1; } .availability-remove { grid-row: 1; grid-column: 2; } }
+
+/* Inventario: filtros, fila elegida y panel */
+.inventory-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.inventory-filters button { padding: 8px 12px; font-size: 12px; }
+.inventory-filters button[aria-pressed='true'] { background: var(--navy); color: #fff; border-color: var(--navy); }
+tr.inventory-selected td { background: var(--yellow-soft); transition: background 0.3s ease; }
+.stock-count.low { color: #9a4f12; }
+.stock-count.out { color: var(--red-dark); }
+.inventory-grid { scroll-margin-top: 20px; animation: ep-fade-up 0.45s var(--ease-out); }
+.inventory-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.inventory-panel-head h2 { margin: 0; }
+.inventory-panel-head button { padding: 7px 12px; font-size: 12px; }

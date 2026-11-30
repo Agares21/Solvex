@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { HowTo } from '../components/HowTo';
+import { LOW_STOCK } from './HomePage';
 import { Link } from 'react-router-dom';
 import { Feedback } from '../components/Feedback';
 import { useStock } from '../components/useStock';
@@ -14,6 +16,12 @@ export function InventoryPage() {
   const [movements, setMovements] = useState<Movement[]>([]); const [historyError, setHistoryError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false); const [historyVersion, setHistoryVersion] = useState(0);
   const selected = items.find(p => p.productId === selectedId);
+  const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+  const panel = useRef<HTMLDivElement>(null);
+  // Al elegir «Gestionar», la pantalla baja hasta el formulario para que se vea enseguida.
+  useEffect(() => { if (selectedId) panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, [selectedId]);
+  const matches = (p: { name: string; code: string; stock: number; isActive: boolean }) => `${p.name} ${p.code}`.toLowerCase().includes(query.toLowerCase())
+    && (filter === 'all' || (filter === 'out' ? p.stock === 0 : p.isActive && p.stock > 0 && p.stock <= LOW_STOCK));
   useEffect(() => {
     if (!selectedId) return;
     const controller = new AbortController(); setHistoryLoading(true); setHistoryError(''); setMovements([]);
@@ -22,13 +30,25 @@ export function InventoryPage() {
     return () => controller.abort();
   }, [selectedId, historyVersion]);
   return <><div className="page-heading" data-icon="📦"><div><p className="eyebrow">CONTROL DE INVENTARIO</p><h1>Existencias claras.</h1><p className="muted">Registra entradas y salidas con su motivo y consulta el historial.</p></div><button className="secondary" disabled={loading || busy} onClick={refresh}>Actualizar existencias</button></div>
+    <HowTo>
+      <p>Aquí ves cuántas unidades hay de cada producto y registras los cambios que no vienen de una compra ni de un pedido: un conteo inicial, productos dañados, una corrección, etc.</p>
+      <ul>
+        <li>Pulsa <strong>Gestionar</strong> en un producto para registrar una <strong>entrada</strong> (suma) o una <strong>salida</strong> (resta) con su motivo.</li>
+        <li>Las <strong>compras recibidas</strong> suman solas y los <strong>pedidos entregados</strong> restan solos; no hace falta registrarlos aquí.</li>
+        <li>Cada cambio queda en el historial de movimientos del producto.</li>
+      </ul>
+    </HowTo>
     <Feedback error={error} loading={loading} loadingMessage="Consultando existencias…"/>
     {error && <button onClick={refresh}>Reintentar</button>}
     {success && <p className="notice success" role="status">{success}</p>}
     {!error && !loading && <section className="panel catalog"><div className="catalog-heading"><h2>Stock por producto</h2><label className="search">Buscar por nombre o código<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar productos…"/></label></div>
-      {items.length ? <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Código</th><th>Estado</th><th>Existencias</th><th>Acción</th></tr></thead><tbody>{items.filter(p => `${p.name} ${p.code}`.toLowerCase().includes(query.toLowerCase())).map(p => <tr key={p.productId}><td>{p.name}</td><td>{p.code}</td><td><span className={`badge ${p.isActive ? '' : 'inactive'}`}>{p.isActive ? 'Activo' : 'Inactivo'}</span></td><td><strong>{p.stock}</strong></td><td><button className="secondary" disabled={busy} onClick={() => { setSelectedId(p.productId); setFormError(''); setQuantity(''); setReason(''); setSuccess(''); }}>Gestionar</button></td></tr>)}</tbody></table>{!items.some(p => `${p.name} ${p.code}`.toLowerCase().includes(query.toLowerCase())) && <p className="empty">Sin coincidencias.</p>}</div> : <div className="empty"><p>Registra productos para comenzar a controlar sus existencias.</p><Link to="/products/new">Registrar producto →</Link></div>}
+      <div className="inventory-filters" role="group" aria-label="Filtrar existencias">
+        {([['all', `Todos · ${items.length}`], ['low', `Stock bajo · ${items.filter(p => p.isActive && p.stock > 0 && p.stock <= LOW_STOCK).length}`], ['out', `Sin stock · ${items.filter(p => p.stock === 0).length}`]] as const)
+          .map(([value, label]) => <button key={value} type="button" className="secondary" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
+      </div>
+      {items.length ? <div className="table-scroll"><table><thead><tr><th>Producto</th><th>Código</th><th>Estado</th><th>Existencias</th><th>Acción</th></tr></thead><tbody>{items.filter(matches).map(p => <tr key={p.productId} className={p.productId === selectedId ? 'inventory-selected' : ''}><td>{p.name}</td><td>{p.code}</td><td><span className={`badge ${p.isActive ? '' : 'inactive'}`}>{p.isActive ? 'Activo' : 'Inactivo'}</span></td><td><strong className={`stock-count ${p.stock === 0 ? 'out' : p.stock <= LOW_STOCK ? 'low' : ''}`}>{p.stock}</strong></td><td><button className="secondary" disabled={busy} onClick={() => { setSelectedId(p.productId); setFormError(''); setQuantity(''); setReason(''); setSuccess(''); }}>Gestionar</button></td></tr>)}</tbody></table>{!items.some(matches) && <p className="empty">Sin coincidencias.</p>}</div> : <div className="empty"><p>Registra productos para comenzar a controlar sus existencias.</p><Link to="/products/new">Registrar producto →</Link></div>}
     </section>}
-    {selected && <div className="inventory-grid"><section className="panel detail"><h2>{selected.name}</h2><p className="muted">Código {selected.code} · Saldo consultado: <strong>{selected.stock}</strong></p>
+    {selected && <div className="inventory-grid" ref={panel} key={selected.productId}><section className="panel detail"><div className="inventory-panel-head"><h2>{selected.name}</h2><button type="button" className="secondary" onClick={() => setSelectedId(undefined)}>Cerrar</button></div><p className="muted">Código {selected.code} · Saldo consultado: <strong>{selected.stock}</strong></p>
       {!selected.isActive && <p className="notice">Producto inactivo: conserva su historial, pero no admite nuevos movimientos.</p>}
       <form onSubmit={async e => {
         e.preventDefault(); if (busy) return;

@@ -2,11 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { InventoryPage } from './InventoryPage';
 import { AvailabilityPage } from './AvailabilityPage';
 import { inventory } from '../services/inventory';
 vi.mock('../services/inventory', () => ({ inventory: { list: vi.fn(), movements: vi.fn(), adjust: vi.fn(), availability: vi.fn() } }));
+vi.mock('../services/products', () => ({ products: { list: vi.fn(() => Promise.resolve([])) } }));
 const stock = [ { productId: 1, code: 'CUA', name: 'Cuaderno', isActive: true, stock: 10 }, { productId: 2, code: 'LAP', name: 'Lápiz', isActive: true, stock: 2 } ];
 beforeEach(() => { vi.resetAllMocks(); vi.mocked(inventory.list).mockResolvedValue(stock); vi.mocked(inventory.movements).mockResolvedValue([]); });
 afterEach(cleanup);
@@ -35,25 +36,31 @@ describe('Inventario', () => {
   });
 });
 describe('Disponibilidad', () => {
-  it('consulta varios productos y muestra faltantes sin llamar a ajustes', async () => {
+  const renderPage = () => render(<MemoryRouter initialEntries={['/availability']}><Routes>
+    <Route path="/availability" element={<AvailabilityPage/>}/><Route path="/orders" element={<h1>Pedidos</h1>}/></Routes></MemoryRouter>);
+  const agregar = async (user: ReturnType<typeof userEvent.setup>, texto: string, nombre: RegExp) => {
+    await user.type(await screen.findByLabelText('Agregar producto a la lista'), texto);
+    await user.click(screen.getByRole('option', { name: nombre }));
+  };
+  it('arma la lista con el buscador, muestra faltantes sin ajustar stock y la convierte en pedido', async () => {
     const user = userEvent.setup();
     vi.mocked(inventory.availability).mockResolvedValue({ allAvailable: false, items: [ { ...stock[0], requestedQuantity: 1, availableQuantity: 10, isSufficient: true, missingQuantity: 0 }, { ...stock[1], requestedQuantity: 5, availableQuantity: 2, isSufficient: false, missingQuantity: 3 } ] });
-    render(<AvailabilityPage/>);
-    await user.selectOptions(await screen.findByLabelText('Producto 1'), '1');
-    await user.click(screen.getByRole('button', { name: '+ Añadir producto' }));
-    await user.selectOptions(screen.getByLabelText('Producto 2'), '2');
-    const quantities = screen.getAllByLabelText('Cantidad solicitada'); await user.clear(quantities[1]); await user.type(quantities[1], '5');
+    renderPage();
+    await agregar(user, 'cuad', /Cuaderno/);
+    await agregar(user, 'LAP', /Lápiz/);
+    const quantities = screen.getAllByRole('spinbutton'); await user.clear(quantities[1]!); await user.type(quantities[1]!, '5');
+    expect(screen.getByText('Faltarían 3')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Comprobar disponibilidad' }));
-    await screen.findByText('Insuficiente');
+    expect(await screen.findByRole('heading', { name: 'Faltan productos' })).toBeDefined();
     expect(inventory.availability).toHaveBeenCalledWith({ items: [{ productId: 1, quantity: 1 }, { productId: 2, quantity: 5 }] });
-    expect(screen.getByRole('cell', { name: '3' })).toBeDefined(); expect(inventory.adjust).not.toHaveBeenCalled();
-    await user.type(quantities[0], '2');
-    expect(screen.queryByText('Resultado de la consulta')).toBeNull();
+    expect(screen.getByText('Faltan 3')).toBeDefined(); expect(inventory.adjust).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Crear pedido con esta lista/ }));
+    expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeDefined();
   });
   it('muestra errores de carga y permite reintentar', async () => {
     const user = userEvent.setup(); vi.mocked(inventory.list).mockRejectedValueOnce(new Error('No se pudo conectar'));
-    render(<AvailabilityPage/>); await screen.findByRole('alert');
+    renderPage(); await screen.findByRole('alert');
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
-    await screen.findByLabelText('Producto 1'); expect(inventory.list).toHaveBeenCalledTimes(2);
+    await screen.findByLabelText('Agregar producto a la lista'); expect(inventory.list).toHaveBeenCalledTimes(2);
   });
 });

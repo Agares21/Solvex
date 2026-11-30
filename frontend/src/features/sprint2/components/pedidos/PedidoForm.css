@@ -260,3 +260,23 @@
   cursor: not-allowed;
 }
 
+
+
+/* Lista de productos con buscador */
+.pedido-productos-contador { font-size: 12px; font-weight: 700; color: #315b91; background: #e3edf9; padding: 4px 10px; border-radius: 999px; }
+.pedido-lineas { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 8px; }
+.pedido-linea {
+  display: grid; grid-template-columns: minmax(0, 1fr) 110px 100px 34px; gap: 12px; align-items: center;
+  padding: 10px 12px; border: 1px solid #eee8dd; border-radius: 10px; background: #fffdf9;
+  animation: pedido-linea-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes pedido-linea-in { from { opacity: 0; transform: translateX(-10px); } }
+.pedido-linea-info { display: flex; flex-direction: column; min-width: 0; }
+.pedido-linea-info strong { color: #243b5a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pedido-linea-info small { color: #89909b; font-size: 12px; }
+.pedido-linea .pedido-cantidad { margin: 0; }
+.pedido-linea .pedido-cantidad label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.pedido-linea .pedido-cantidad input { margin: 0; }
+.pedido-linea-subtotal { text-align: right; color: #243b5a; font-size: 14px; }
+.pedido-form .product-search { margin: 6px 0 4px; }
+@media (max-width: 560px) { .pedido-linea { grid-template-columns: 1fr 90px 34px; } .pedido-linea-subtotal { display: none; } }

@@ -1,5 +1,15 @@
 # SOLVEX — Gestión de librería
 
+## Modo demostración (sin SQL Server)
+
+Para trabajar en el frontend o presentar el sistema sin base de datos:
+
+```powershell
+npm.cmd run demo
+```
+
+Inicia una **API de demostración en memoria** (`frontend/demo/demo-api.mjs`, puerto 5099) con productos, clientes, proveedores, pedidos y maquetas de ejemplo, y abre la web en `http://localhost:5173/tienda`. Se puede crear, editar, entregar, recibir y cancelar como con la API real. Los datos se reinician al cerrarla. No valida contraseñas: `admin@lacentral.bo` entra como administrador y `carla@correo.com` como cliente. Solo para desarrollo y demostraciones; la aplicación real usa la API ASP.NET Core descrita abajo.
+
 ## Inicio de sesión y roles
 
 La API usa **JWT** (`Authorization: Bearer <token>`). Toda ruta exige un usuario del personal (rol `Admin` o `Employee`), salvo `POST /api/auth/login` y `POST /api/auth/register`. `/api/users` es solo para administradores. El login admite 10 intentos por minuto por IP; las contraseñas se guardan con hash (`PasswordHasher` de ASP.NET Core Identity).

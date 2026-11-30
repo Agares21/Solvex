@@ -63,6 +63,12 @@ describe('Listado de pedidos', () => {
   });
 });
 
+/** Busca un producto por parte de su nombre y lo agrega desde la lista de resultados. */
+async function agregarProducto(user: ReturnType<typeof userEvent.setup>, form: HTMLElement, texto: string, nombre: RegExp) {
+  await user.type(within(form).getByLabelText('Buscar y agregar producto'), texto);
+  await user.click(within(form).getByRole('option', { name: nombre }));
+}
+
 describe('Registro de pedidos', () => {
   it('registra un pedido para un cliente existente sin crear otro cliente', async () => {
     const user = userEvent.setup();
@@ -70,12 +76,13 @@ describe('Registro de pedidos', () => {
     renderLista();
     const form = await abrirFormulario(user);
     await user.selectOptions(within(form).getByLabelText('Cliente *'), '1');
-    await user.click(within(form).getByRole('button', { name: '+ Agregar producto' }));
-    await user.selectOptions(within(form).getByLabelText('Producto 1'), '1');
+    await agregarProducto(user, form, 'princ', /El principito/);
+    await user.type(within(form).getByLabelText('Buscar y agregar producto'), 'goma');
+    expect(within(form).queryByRole('option', { name: /Goma/ })).toBeNull();
+    await user.clear(within(form).getByLabelText('Buscar y agregar producto'));
     const cantidad = within(form).getByLabelText('Cantidad 1');
     await user.clear(cantidad); await user.type(cantidad, '2');
-    expect(within(form).getByText('Bs 90,00')).toBeDefined();
-    expect(within(form).queryByRole('option', { name: /Goma/ })).toBeNull();
+    expect(within(form).getAllByText('Bs 90,00')).toHaveLength(2); // subtotal de la línea y total
     await user.click(within(form).getByRole('button', { name: 'Registrar pedido' }));
     expect(await screen.findByText(/Pedido PED-003 registrado para María López/)).toBeDefined();
     expect(ordersApi.create).toHaveBeenCalledWith({ customerId: 1, observations: null, details: [{ productId: 1, quantity: 2 }] });
@@ -99,8 +106,7 @@ describe('Registro de pedidos', () => {
     const form = await abrirFormulario(user);
     await user.selectOptions(within(form).getByLabelText('Cliente *'), 'nuevo');
     await user.type(within(form).getByLabelText('Nombre del cliente nuevo *'), ' maría lópez ');
-    await user.click(within(form).getByRole('button', { name: '+ Agregar producto' }));
-    await user.selectOptions(within(form).getByLabelText('Producto 1'), '2');
+    await agregarProducto(user, form, 'cuad', /Cuaderno/);
     await user.click(within(form).getByRole('button', { name: 'Registrar pedido' }));
     expect(within(form).getByRole('alert').textContent).toContain('Ya existe un cliente');
     expect(customersApi.create).not.toHaveBeenCalled();
@@ -116,8 +122,7 @@ describe('Registro de pedidos', () => {
     const form = await abrirFormulario(user);
     await user.selectOptions(within(form).getByLabelText('Cliente *'), 'nuevo');
     await user.type(within(form).getByLabelText('Nombre del cliente nuevo *'), 'Juan Pérez');
-    await user.click(within(form).getByRole('button', { name: '+ Agregar producto' }));
-    await user.selectOptions(within(form).getByLabelText('Producto 1'), '2');
+    await agregarProducto(user, form, 'cuad', /Cuaderno/);
     await user.click(within(form).getByRole('button', { name: 'Registrar pedido' }));
     expect((await within(form).findByRole('alert')).textContent).toContain('No se pudo completar');
     expect((within(form).getByLabelText('Cliente *') as HTMLSelectElement).value).toBe('7');
@@ -152,5 +157,20 @@ describe('Detalle de pedido', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo conectar');
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('PED-005')).toBeDefined();
+  });
+});
+
+describe('Buscador de productos del pedido', () => {
+  it('busca por código o categoría, no repite productos y abre con la lista de Disponibilidad', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={[{ pathname: '/orders', state: { prefill: [{ productId: 2, quantity: 4 }] } }]}><PedidosPage/></MemoryRouter>);
+    const form = await screen.findByRole('dialog', { name: 'Registrar nuevo pedido' });
+    expect((within(form).getByLabelText('Cantidad 1') as HTMLInputElement).value).toBe('4');
+    expect(within(form).getAllByText('Bs 50,00')).toHaveLength(2);
+    await user.type(within(form).getByLabelText('Buscar y agregar producto'), 'lib-0');
+    expect(within(form).getByRole('option', { name: /El principito/ })).toBeDefined();
+    await user.clear(within(form).getByLabelText('Buscar y agregar producto'));
+    await user.type(within(form).getByLabelText('Buscar y agregar producto'), 'cuaderno');
+    expect(within(form).getByRole('option', { name: /Cuaderno/ }).getAttribute('aria-disabled')).toBe('true');
   });
 });

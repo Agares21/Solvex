@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { HowTo } from "../components/HowTo";
 import Dialog from "../features/sprint2/components/Dialog.jsx";
 import PedidoForm from "../features/sprint2/components/pedidos/PedidoForm.jsx";
 import { customersApi, ordersApi } from "../services/sprint3";
@@ -17,6 +18,17 @@ function PedidosPage() {
   // ?online=1 llega desde el aviso de pedidos en línea del menú lateral.
   const [params, setParams] = useSearchParams();
   const soloEnLinea = params.get("online") === "1";
+  // Lista que llega desde Disponibilidad («Crear pedido con esta lista»).
+  const location = useLocation();
+  const [lineasIniciales, setLineasIniciales] = useState(() => location.state?.prefill ?? []);
+  const [prefillPendiente, setPrefillPendiente] = useState(lineasIniciales.length > 0);
+  useEffect(() => {
+    // Se abre cuando el catálogo ya cargó, para que el formulario reconozca los productos de la lista.
+    if (!prefillPendiente || loading || error) return;
+    setPrefillPendiente(false);
+    setMostrarFormulario(true);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [prefillPendiente, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
   // Mientras se guarda, la ventana no se puede cerrar con Escape ni con clic afuera.
   const bloquear = accion => async input => { setGuardando(true); try { return await accion(input); } finally { setGuardando(false); } };
 
@@ -57,11 +69,20 @@ function PedidosPage() {
   return <div className="pedidos-page">
     <div className="pedidos-header">
       <div><h1>Gestión de pedidos</h1><p>Registra y consulta los pedidos de tus clientes.</p></div>
-      <button className="pedidos-btn-nuevo" disabled={loading || Boolean(error)} onClick={() => { setMensaje(""); setMostrarFormulario(true); }}>+ Nuevo pedido</button>
+      <button className="pedidos-btn-nuevo" disabled={loading || Boolean(error)} onClick={() => { setMensaje(""); setLineasIniciales([]); setMostrarFormulario(true); }}>+ Nuevo pedido</button>
     </div>
 
     {mensaje && <p className="notice success" role="status">{mensaje}</p>}
     {error && <div className="notice error" role="alert">{error} <button className="secondary pedidos-reintentar" onClick={() => setVersion(v => v + 1)}>Reintentar</button></div>}
+
+    <HowTo title="¿Quién registra los pedidos?">
+      <p>Hay dos formas de que llegue un pedido:</p>
+      <ul>
+        <li><strong>Mostrador, teléfono o WhatsApp:</strong> el cliente te pide los productos y tú registras el pedido aquí con <em>+ Nuevo pedido</em>. Si el cliente es nuevo, lo creas en el mismo formulario.</li>
+        <li><strong>Tienda en línea:</strong> el cliente arma su carrito en la tienda y el pedido aparece aquí solo, con la marca <em>En línea</em>. El menú te avisa cuando llega uno.</li>
+      </ul>
+      <p>Después lo atiendes cambiando su estado: <strong>Pendiente → En proceso → Entregado</strong>. Al entregarlo se descuentan las unidades del inventario. También puedes cancelarlo.</p>
+    </HowTo>
 
     {soloEnLinea && <div className="pedidos-filtro-online" role="status">
       <span>🛍️ Mostrando pedidos de la tienda en línea que esperan atención.</span>
@@ -110,7 +131,7 @@ function PedidosPage() {
     </div>
 
     {mostrarFormulario && <Dialog title="Registrar nuevo pedido" overlayClass="pedido-modal-overlay" className="pedido-modal" busy={guardando} onClose={() => setMostrarFormulario(false)}>
-      <PedidoForm clientes={clientes} productosDisponibles={catalogo} onCrearCliente={bloquear(crearCliente)} onGuardar={bloquear(registrarPedido)} onCancelar={() => setMostrarFormulario(false)} />
+      <PedidoForm clientes={clientes} productosDisponibles={catalogo} lineasIniciales={lineasIniciales} onCrearCliente={bloquear(crearCliente)} onGuardar={bloquear(registrarPedido)} onCancelar={() => setMostrarFormulario(false)} />
     </Dialog>}
   </div>;
 }

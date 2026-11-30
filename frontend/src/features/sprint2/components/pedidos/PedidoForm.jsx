@@ -3,26 +3,30 @@ import ClienteSelector from "../../../../components/clientes/ClienteSelector.jsx
 import { CLIENTE_NUEVO, resolverCliente, validarCliente } from "../../../../components/clientes/clientes";
 import "./PedidoForm.css";
 import { formatBs } from "../../../../utils/money";
+import { ProductSearch } from "../../../../components/ProductSearch";
 
 const MAX_CANTIDAD = 1000000;
 
 /**
  * Formulario de registro de pedidos conectado a la API.
  * - El cliente se elige de los registrados o se crea uno nuevo (una sola vez, aunque el pedido falle).
- * - Los productos salen del catálogo activo y no se pueden repetir.
+ * - Los productos se buscan por nombre, código o categoría y no se pueden repetir.
+ * - `lineasIniciales` permite abrirlo con una lista ya armada (por ejemplo, desde Disponibilidad).
  * - Los errores del servidor se muestran sin perder lo escrito.
  */
-function PedidoForm({ clientes, productosDisponibles, onCrearCliente, onGuardar, onCancelar }) {
+function PedidoForm({ clientes, productosDisponibles, lineasIniciales = [], onCrearCliente, onGuardar, onCancelar }) {
   const [clienteId, setClienteId] = useState(clientes.length ? "" : CLIENTE_NUEVO);
   const [nuevoCliente, setNuevoCliente] = useState({ name: "", phone: "" });
-  const [lineas, setLineas] = useState([]);
-  const [siguiente, setSiguiente] = useState(0);
+  const [lineas, setLineas] = useState(() => lineasIniciales
+    .filter(l => productosDisponibles.some(p => p.id === l.productId))
+    .map((l, i) => ({ key: i, productoId: String(l.productId), cantidad: String(l.quantity || 1) })));
+  const [siguiente, setSiguiente] = useState(lineasIniciales.length);
   const [observaciones, setObservaciones] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
   const cambiar = setter => valor => { setter(valor); setError(""); };
-  const agregarProducto = () => { setLineas(actual => [...actual, { key: siguiente, productoId: "", cantidad: "1" }]); setSiguiente(k => k + 1); setError(""); };
+  const agregarProducto = producto => { setLineas(actual => [...actual, { key: siguiente, productoId: String(producto.id), cantidad: "1" }]); setSiguiente(k => k + 1); setError(""); };
   const actualizarLinea = (key, campo, valor) => { setLineas(actual => actual.map(l => (l.key === key ? { ...l, [campo]: valor } : l))); setError(""); };
   const quitarLinea = key => setLineas(actual => actual.filter(l => l.key !== key));
 
@@ -79,49 +83,43 @@ function PedidoForm({ clientes, productosDisponibles, onCrearCliente, onGuardar,
 
           <div className="pedido-productos-header">
             <h3>Productos del pedido</h3>
-            <button type="button" className="pedido-btn-agregar" onClick={agregarProducto}
-              disabled={!productosDisponibles.length || lineas.length >= Math.min(100, productosDisponibles.length)}>
-              + Agregar producto
-            </button>
+            {lineas.length > 0 && <span className="pedido-productos-contador">{lineas.length} {lineas.length === 1 ? "producto" : "productos"}</span>}
           </div>
 
           {!productosDisponibles.length && (
             <div className="pedido-productos-vacio"><p>No hay productos activos en el catálogo.</p><p>Registra o activa productos para poder tomar pedidos.</p></div>
           )}
 
+          {productosDisponibles.length > 0 && <ProductSearch products={productosDisponibles} excludedIds={lineas.map(l => Number(l.productoId))}
+            onPick={agregarProducto} label="Buscar y agregar producto" placeholder="Ej.: cuaderno, LAP-COL12, témperas…" />}
+
           {productosDisponibles.length > 0 && lineas.length === 0 && (
             <div className="pedido-productos-vacio">
               <p>Aún no se agregaron productos.</p>
-              <p>Presione "Agregar producto" para comenzar.</p>
+              <p>Escribe arriba el nombre, código o categoría y elige el producto.</p>
             </div>
           )}
 
-          {lineas.map((linea, index) => (
-            <div className="pedido-producto-row" key={linea.key}>
-              <div className="pedido-form-group pedido-producto-select">
-                <label htmlFor={`pedido-producto-${linea.key}`}>Producto {index + 1}</label>
-                <select id={`pedido-producto-${linea.key}`} value={linea.productoId} onChange={e => actualizarLinea(linea.key, "productoId", e.target.value)}>
-                  <option value="">Seleccione un producto</option>
-                  {productosDisponibles.map(p => (
-                    <option key={p.id} value={p.id} disabled={lineas.some(l => l.key !== linea.key && l.productoId === String(p.id))}>
-                      {p.name} - {formatBs(p.price)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="pedido-form-group pedido-cantidad">
-                <label htmlFor={`pedido-cantidad-${linea.key}`}>Cantidad {index + 1}</label>
-                <input id={`pedido-cantidad-${linea.key}`} type="number" min="1" max={MAX_CANTIDAD} step="1" value={linea.cantidad}
-                  onChange={e => actualizarLinea(linea.key, "cantidad", e.target.value)} />
-              </div>
-
-              <button type="button" className="pedido-btn-eliminar" onClick={() => quitarLinea(linea.key)}
-                aria-label={`Quitar producto ${index + 1}`} title="Quitar producto">
-                ×
-              </button>
-            </div>
-          ))}
+          {lineas.length > 0 && <ul className="pedido-lineas">
+            {lineas.map((linea, index) => {
+              const producto = productosDisponibles.find(p => p.id === Number(linea.productoId));
+              const subtotal = producto ? producto.price * (Number(linea.cantidad) || 0) : 0;
+              return <li className="pedido-linea" key={linea.key}>
+                <div className="pedido-linea-info">
+                  <strong>{producto?.name ?? "Producto no disponible"}</strong>
+                  <small>{producto ? `${producto.code} · ${formatBs(producto.price)} c/u` : "Quítalo de la lista"}</small>
+                </div>
+                <div className="pedido-form-group pedido-cantidad">
+                  <label htmlFor={`pedido-cantidad-${linea.key}`}>Cantidad {index + 1}</label>
+                  <input id={`pedido-cantidad-${linea.key}`} type="number" min="1" max={MAX_CANTIDAD} step="1" value={linea.cantidad}
+                    onChange={e => actualizarLinea(linea.key, "cantidad", e.target.value)} />
+                </div>
+                <strong className="pedido-linea-subtotal">{formatBs(subtotal)}</strong>
+                <button type="button" className="pedido-btn-eliminar" onClick={() => quitarLinea(linea.key)}
+                  aria-label={`Quitar ${producto?.name ?? `producto ${index + 1}`}`} title="Quitar producto">×</button>
+              </li>;
+            })}
+          </ul>}
 
           <div className="pedido-form-group">
             <label htmlFor="pedido-observaciones">Observaciones</label>

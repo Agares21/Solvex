@@ -8,6 +8,7 @@
     "test": "npm --prefix frontend test",
     "preview": "npm --prefix frontend run preview",
     "setup": "npm --prefix frontend ci",
-    "test:api": "npm --prefix frontend run test:api"
+    "test:api": "npm --prefix frontend run test:api",
+    "demo": "npm --prefix frontend run demo"
   }
 }

@@ -5,6 +5,7 @@ import Dialog from '../Dialog';
 import '../../App.css';
 import './Compras.css';
 import { formatBs as money } from '../../../../utils/money';
+import { HowTo } from '../../../../components/HowTo';
 const date = value => new Date(value).toLocaleString('es-BO');
 export default function Compras() {
   const [items, setItems] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState('');
@@ -28,6 +29,15 @@ export default function Compras() {
   }
   return <div className="sprint2"><div className="compras-page">
     <section className="compras-welcome"><div><span className="compras-eyebrow">ABASTECIMIENTO</span><h2>Control de compras</h2><p>Registra las compras y recibe sus productos en inventario.</p></div><div className="compras-decoration" aria-hidden="true">🛒</div></section>
+    <HowTo>
+      <p><strong>Compras</strong> son los pedidos que la librería hace a sus <strong>proveedores</strong> para reponer mercadería (lo contrario de Pedidos, que son los que te hacen los clientes).</p>
+      <ol>
+        <li>Registra la compra: elige el proveedor, los productos, las cantidades y el costo unitario. Queda <em>Pendiente</em>.</li>
+        <li>Cuando la mercadería llega a la tienda, abre la compra y pulsa <strong>Recibir</strong>.</li>
+        <li>Al recibirla, las unidades se suman solas al Inventario. Una compra solo se recibe una vez.</li>
+      </ol>
+      <p>Si aún no tienes al proveedor, regístralo primero en <strong>Proveedores</strong>.</p>
+    </HowTo>
     {message && <p className="notice success" role="status">{message}</p>}
     {error && <div className="notice error" role="alert">{error} <button onClick={() => setVersion(v => v + 1)}>Reintentar</button></div>}
     <section className="compras-stats">{[['Total de compras', items.length], ['Importe registrado', money(items.reduce((s, p) => s + p.total, 0))], ['Pendientes de recepción', items.filter(p => p.status === 'Pending').length]].map(([label, value]) => <article className="compra-stat-card" key={label}><div><span>{label}</span><h3>{loading || error ? '—' : value}</h3></div></article>)}</section>
