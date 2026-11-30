@@ -74,7 +74,7 @@ describe('Registro de pedidos', () => {
     await user.selectOptions(within(form).getByLabelText('Producto 1'), '1');
     const cantidad = within(form).getByLabelText('Cantidad 1');
     await user.clear(cantidad); await user.type(cantidad, '2');
-    expect(within(form).getByText('Bs. 90.00')).toBeDefined();
+    expect(within(form).getByText('Bs 90,00')).toBeDefined();
     expect(within(form).queryByRole('option', { name: /Goma/ })).toBeNull();
     await user.click(within(form).getByRole('button', { name: 'Registrar pedido' }));
     expect(await screen.findByText(/Pedido PED-003 registrado para María López/)).toBeDefined();

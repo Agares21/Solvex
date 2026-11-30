@@ -78,8 +78,8 @@ describe('Historial del cliente', () => {
     expect(within(maquetas).getByRole('link', { name: 'MAQ-004' }).getAttribute('href')).toBe('/maquetas/4');
     expect(within(maquetas).getByText('Terminada')).toBeDefined();
     expect(within(maquetas).getByText('Cancelada')).toBeDefined();
-    expect(screen.getByText('Bs. 135.50')).toBeDefined(); // total en pedidos
-    expect(screen.getAllByText('Bs. 180.00').length).toBeGreaterThan(0); // saldo sin contar la maqueta cancelada
+    expect(screen.getByText('Bs 135,50')).toBeDefined(); // total en pedidos
+    expect(screen.getAllByText('Bs 180,00').length).toBeGreaterThan(0); // saldo sin contar la maqueta cancelada
     expect(customersApi.history).toHaveBeenCalledWith('1', expect.anything());
   });
 

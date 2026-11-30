@@ -10,7 +10,7 @@ La API usa **JWT** (`Authorization: Bearer <token>`). Toda ruta exige un usuario
 | Personal (`Employee`) | Todo el panel de gestión excepto Usuarios. |
 | Cliente (`Customer`) | Se registra desde `/registro`. No accede al panel; entra a `/tienda`, donde irá el catálogo. |
 
-Aplicar las migraciones nuevas (`AddUsers` y `CatalogCategoriesAndOnlineOrders`) sobre la base existente, sin recrearla:
+Aplicar las migraciones nuevas (`AddUsers`, `CatalogCategoriesAndOnlineOrders` y `OrderCancelledStatus`) sobre la base existente, sin recrearla:
 
 ```powershell
 dotnet ef database update --project backend/Solvex.Api
@@ -24,7 +24,9 @@ Al iniciar con el perfil `http`, la API crea el **administrador inicial** si tod
 
 Los productos tienen ahora una **categoría** (Cuadernos, Escritura, Arte y manualidades, Útiles escolares, Libros, Oficina, Maquetas y material, Otros), que se elige en el formulario del producto. Los productos existentes quedan en «Otros» al aplicar la migración `CatalogCategoriesAndOnlineOrders`. Las portadas del catálogo se dibujan por categoría, así que no hacen falta imágenes.
 
-Endpoints nuevos: `GET /api/catalog/products?search=&category=`, `GET /api/catalog/products/{id}`, `GET /api/catalog/categories` (públicos); `GET /api/me/history`, `GET /api/me/orders/{id}`, `POST /api/me/orders`, `GET /api/me/mockups/{id}` (solo clientes, cada uno ve lo propio); `PUT /api/orders/{id}/status` (personal).
+**Pedidos, inventario y cancelaciones.** Al marcar un pedido como **Entregado** se descuentan sus productos del inventario en una sola transacción y queda un movimiento de salida «Entrega del pedido PED-xxx»; si algún producto no alcanza, no cambia nada y se avisa cuál falta. Los pedidos pueden **cancelarse** (el cliente solo mientras estén pendientes); entregado y cancelado son estados finales y esos pedidos ya no se editan. El menú del panel muestra cuántos pedidos de la tienda esperan atención y avisa cuando llega uno nuevo. Si un cliente registrado en mostrador crea su cuenta con el mismo correo, la cuenta se vincula a esa ficha y conserva su historial. Un administrador puede asignar una contraseña nueva desde **Usuarios** cuando alguien la olvida. Migración: `OrderCancelledStatus`.
+
+Endpoints nuevos: `GET /api/catalog/products?search=&category=`, `GET /api/catalog/products/{id}`, `GET /api/catalog/categories` (públicos); `GET /api/me/history`, `GET /api/me/orders/{id}`, `POST /api/me/orders`, `GET /api/me/mockups/{id}` (solo clientes, cada uno ve lo propio); `PUT /api/orders/{id}/status`, `GET /api/orders/pending-online` y `PUT /api/users/{id}/password` (personal/administrador); `POST /api/me/orders/{id}/cancel` (cliente).
 
 En React, la sesión se guarda en `localStorage` (`lacentral.session`) y se cierra sola cuando vence el token (8 horas) o cuando la API responde 401. Las pruebas `npm.cmd run test:api` y los scripts `tests/integracion/*.mjs` inician sesión con `SOLVEX_TEST_EMAIL` y `SOLVEX_TEST_PASSWORD` o, si no están definidas, con el administrador inicial.
 

@@ -1,17 +1,27 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ordersApi } from "../services/sprint3";
-import { ESTADOS_PEDIDO, claseEstado, codigoPedido, estadoPedido, fecha, money } from "./pedidosFormato";
+import { claseEstado, codigoPedido, estadoPedido, fecha, money } from "./pedidosFormato";
+
+/** Acciones que ofrece cada estado. Entregar y cancelar piden confirmación porque no se pueden deshacer. */
+const ACCIONES = {
+  Pending: [{ status: "InProgress", texto: "▶ Empezar a preparar" }, { status: "Delivered", texto: "📦 Entregar", confirmar: true }, { status: "Cancelled", texto: "Cancelar pedido", confirmar: true, peligro: true }],
+  InProgress: [{ status: "Delivered", texto: "📦 Entregar", confirmar: true }, { status: "Pending", texto: "↩ Volver a pendiente" }, { status: "Cancelled", texto: "Cancelar pedido", confirmar: true, peligro: true }],
+};
 import "./PedidoDetallePage.css";
 
 function PedidoDetallePage() {
   const { id } = useParams(), navigate = useNavigate();
   const [pedido, setPedido] = useState(null), [error, setError] = useState(null), [version, setVersion] = useState(0);
-  const [guardando, setGuardando] = useState(false), [aviso, setAviso] = useState(null);
+  const [guardando, setGuardando] = useState(false), [aviso, setAviso] = useState(null), [confirmando, setConfirmando] = useState(null);
 
   async function cambiarEstado(status) {
     setGuardando(true); setAviso(null);
-    try { const actualizado = await ordersApi.updateStatus(pedido.id, status); setPedido(actualizado); setAviso({ ok: true, texto: `Pedido marcado como «${estadoPedido(status)}».` }); }
+    try {
+      const actualizado = await ordersApi.updateStatus(pedido.id, status);
+      setPedido(actualizado); setConfirmando(null);
+      setAviso({ ok: true, texto: status === "Delivered" ? "Pedido entregado. Las unidades se descontaron del inventario." : `Pedido marcado como «${estadoPedido(status)}».` });
+    }
     catch (e) { setAviso({ ok: false, texto: e.message }); }
     finally { setGuardando(false); }
   }
@@ -42,14 +52,26 @@ function PedidoDetallePage() {
       {volver}
       <div className="pedido-detalle-title">
         <div><h1>Detalle del pedido</h1><p>Información completa del pedido registrado.</p></div>
-        <span className={claseEstado(pedido.status)}>{estado}</span>
+        <span key={pedido.status} className={`${claseEstado(pedido.status)} pedido-estado-cambio`}>{estado}</span>
       </div>
       <div className="pedido-estado-acciones" role="group" aria-label="Cambiar estado del pedido">
-        {pedido.status === "Delivered"
-          ? <span className="muted">Pedido entregado: ya no cambia de estado.</span>
-          : Object.keys(ESTADOS_PEDIDO).filter(s => s !== pedido.status).map(s =>
-            <button key={s} type="button" className={s === "Delivered" ? "" : "secondary"} disabled={guardando} onClick={() => cambiarEstado(s)}>Marcar como {ESTADOS_PEDIDO[s].toLowerCase()}</button>)}
+        {!ACCIONES[pedido.status]
+          ? <span className="pedido-estado-final">{pedido.status === "Delivered" ? "✔ Pedido entregado: ya no cambia de estado." : "✖ Pedido cancelado: ya no cambia de estado."}</span>
+          : ACCIONES[pedido.status].map(a =>
+            <button key={a.status} type="button" className={a.status === "Delivered" ? "" : `secondary${a.peligro ? " danger" : ""}`} disabled={guardando}
+              onClick={() => a.confirmar ? setConfirmando(a.status) : cambiarEstado(a.status)}>{a.texto}</button>)}
       </div>
+      {confirmando && <div className="pedido-confirmar" role="group" aria-label={confirmando === "Delivered" ? "Confirmar entrega" : "Confirmar cancelación"}>
+        {confirmando === "Delivered"
+          ? <><strong>¿Entregar {codigoPedido(pedido.id)}?</strong><p>Se descontarán del inventario:</p>
+            <ul>{pedido.details.map(d => <li key={d.id}>{d.quantity} × {d.productName}</li>)}</ul></>
+          : <><strong>¿Cancelar {codigoPedido(pedido.id)}?</strong><p>El pedido quedará cancelado y no se podrá reactivar. El inventario no cambia.</p></>}
+        <div className="pedido-confirmar-botones">
+          <button type="button" className={confirmando === "Cancelled" ? "pedido-btn-peligro" : ""} disabled={guardando} onClick={() => cambiarEstado(confirmando)}>
+            {guardando ? "Guardando…" : confirmando === "Delivered" ? "Sí, entregar" : "Sí, cancelar pedido"}</button>
+          <button type="button" className="secondary" disabled={guardando} onClick={() => setConfirmando(null)}>Volver</button>
+        </div>
+      </div>}
       {aviso && <p className={`notice ${aviso.ok ? "success" : "error"}`} role={aviso.ok ? "status" : "alert"}>{aviso.texto}</p>}
     </div>
     <div className="pedido-detalle-grid">

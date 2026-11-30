@@ -25,7 +25,7 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown[]) 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, attempt]);
-  return { data, error, retry: () => setAttempt(a => a + 1) };
+  return { data, error, retry: () => setAttempt(a => a + 1), setData };
 }
 
 function LoadError({ error, retry, what }: { error: Error; retry: () => void; what: string }) {
@@ -47,7 +47,7 @@ export function MyOrdersPage() {
     <p className="muted">Aquí ves el estado de tus pedidos y de tus maquetas.</p>
     <div className="my-stats">
       <div><span>Pedidos</span><strong>{data.orders.length}</strong></div>
-      <div><span>En curso</span><strong>{data.orders.filter(o => o.status !== 'Delivered').length}</strong></div>
+      <div><span>En curso</span><strong>{data.orders.filter(o => o.status === 'Pending' || o.status === 'InProgress').length}</strong></div>
       <div><span>Maquetas</span><strong>{data.mockups.length}</strong></div>
       <div><span>Saldo de maquetas</span><strong>{bs(pendingBalance)}</strong></div>
     </div>
@@ -68,7 +68,7 @@ export function MyOrdersPage() {
         : <ul className="my-list">{data.mockups.map(m => <li key={m.id}><Link to={`/tienda/maquetas/${m.id}`}>
           <span><strong>{m.type} · {m.institution}</strong><small>{mockupCode(m.id)} · entrega {shortDate(m.deliveryAt)}</small></span>
           <span className={`my-status ${m.status}`}>{estadoMaqueta(m.status)}</span>
-          <strong>{m.pendingBalance > 0 && m.status !== 'Cancelled' ? `Saldo ${bs(m.pendingBalance)}` : 'Pagada'}</strong><span aria-hidden="true">›</span>
+          <strong>{m.status === 'Cancelled' ? '—' : m.pendingBalance > 0 ? `Saldo ${bs(m.pendingBalance)}` : 'Pagada'}</strong><span aria-hidden="true">›</span>
         </Link></li>)}</ul>}
     </section>
   </div>;
@@ -77,8 +77,16 @@ export function MyOrdersPage() {
 export function MyOrderPage() {
   const { id } = useParams();
   const created = (useLocation().state as { created?: boolean } | null)?.created;
-  const { data: order, error, retry } = useLoad<MyOrder>(signal => myApi.order(Number(id), signal), [id]);
+  const { data: order, error, retry, setData } = useLoad<MyOrder>(signal => myApi.order(Number(id), signal), [id]);
+  const [asking, setAsking] = useState(false), [cancelling, setCancelling] = useState(false), [cancelError, setCancelError] = useState('');
   useEffect(() => { document.title = `Pedido ${orderCode(Number(id))} · La Central`; }, [id]);
+  async function cancel() {
+    if (!order) return;
+    setCancelling(true); setCancelError('');
+    try { setData(await myApi.cancelOrder(order.id)); setAsking(false); }
+    catch (e) { setCancelError(e instanceof Error ? e.message : 'No se pudo cancelar el pedido.'); }
+    finally { setCancelling(false); }
+  }
   if (error) return <LoadError error={error} retry={retry} what="el pedido" />;
   if (!order) return <p className="notice" role="status">Cargando pedido…</p>;
   return <div className="my-detail">
@@ -92,6 +100,17 @@ export function MyOrderPage() {
       <tfoot><tr><th colSpan={3}>Total</th><td>{bs(order.total)}</td></tr></tfoot>
     </table>
     {order.observations && <p className="my-notes"><strong>Tus indicaciones:</strong> {order.observations}</p>}
+    {cancelError && <div className="notice error" role="alert">{cancelError}</div>}
+    {order.status === 'Pending' && !asking && <button type="button" className="secondary danger my-cancel" onClick={() => setAsking(true)}>Cancelar pedido</button>}
+    {asking && <div className="my-confirm" role="group" aria-label="Confirmar cancelación">
+      <strong>¿Seguro que quieres cancelar este pedido?</strong>
+      <p>La librería dejará de prepararlo. Esta acción no se puede deshacer.</p>
+      <div className="store-hero-actions">
+        <button type="button" className="cart-confirm-danger" disabled={cancelling} onClick={cancel}>{cancelling ? 'Cancelando…' : 'Sí, cancelar'}</button>
+        <button type="button" className="secondary" disabled={cancelling} onClick={() => setAsking(false)}>No, mantener pedido</button>
+      </div>
+    </div>}
+    {order.status === 'InProgress' && <p className="muted">La librería ya está preparando tu pedido. Si necesitas cambiarlo, comunícate con nosotros.</p>}
   </div>;
 }
 

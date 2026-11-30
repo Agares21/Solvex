@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, Route, Routes, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, RequireAuth, useAuth } from '../auth/AuthContext';
 import { initials, roleLabels } from '../auth/session';
+import { usePendingOnline } from '../auth/usePendingOnline';
 import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { UsersPage } from '../pages/UsersPage';
@@ -75,6 +76,8 @@ function StaffApp() {
   const isAdmin = user?.role === 'Admin';
   const userInitials = initials(user?.fullName ?? '');
   const signOut = () => { logout(); navigate('/login', { replace: true }); };
+  const pending = usePendingOnline(Boolean(user), pathname);
+  useEffect(() => { if (!pending.arrived) return; const t = window.setTimeout(pending.dismiss, 9000); return () => window.clearTimeout(t); }, [pending.arrived]);
   const section = currentSection(pathname);
   useEffect(() => { document.title = `${section.label} · La Central`; }, [section.label]);
   return <div className="app">
@@ -85,7 +88,11 @@ function StaffApp() {
       </Link>
       <p className="menu-label">MENÚ PRINCIPAL</p>
       <nav className="navigation" aria-label="Navegación principal">
-        {sections.filter(s => !s.hidden && (!s.adminOnly || isAdmin)).map(s => <NavLink key={s.to} to={s.to} end={s.to === '/'} className="nav-item"><span aria-hidden="true">{s.icon}</span>{s.label}</NavLink>)}
+        {sections.filter(s => !s.hidden && (!s.adminOnly || isAdmin)).map(s => <NavLink key={s.to} to={s.to} end={s.to === '/'} className="nav-item"
+          aria-label={s.to === '/orders' && pending.count ? `${s.label}, ${pending.count} en línea por atender` : undefined}>
+          <span aria-hidden="true">{s.icon}</span>{s.label}
+          {s.to === '/orders' && pending.count > 0 && <span key={pending.count} className="nav-badge" aria-hidden="true">{pending.count > 99 ? '99+' : pending.count}</span>}
+        </NavLink>)}
       </nav>
       <div className="sidebar-account">
         <div className="sidebar-user"><span className="avatar" aria-hidden="true">{userInitials}</span><div><strong title={user?.fullName}>{user?.fullName}</strong><small>{user && roleLabels[user.role]}</small></div></div>
@@ -97,6 +104,12 @@ function StaffApp() {
         <div><span className="breadcrumb">Gestión / {section.label}</span><p className="topbar-title">{section.title}</p></div>
         <div className="topbar-right"><span className="date-label">{today.charAt(0).toUpperCase() + today.slice(1)}</span><Link to="/account" className="top-avatar" aria-label="Mi cuenta" title={user?.fullName}>{userInitials}</Link><button type="button" className="secondary topbar-logout" onClick={signOut}>Salir</button></div>
       </header>
+      {pending.arrived > 0 && <div className="toast" role="status">
+        <span className="toast-icon" aria-hidden="true">🛍️</span>
+        <div><strong>{pending.arrived === 1 ? '¡Llegó un pedido nuevo!' : `¡Llegaron ${pending.arrived} pedidos nuevos!`}</strong><small>Desde la tienda en línea</small></div>
+        <button type="button" onClick={() => { pending.dismiss(); navigate('/orders?online=1'); }}>Ver</button>
+        <button type="button" className="toast-close" aria-label="Cerrar aviso" onClick={pending.dismiss}>×</button>
+      </div>}
       <main>
         <div className="page-enter" key={pathname}>
           <Routes>

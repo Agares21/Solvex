@@ -2,6 +2,7 @@ import { useState } from "react";
 import ClienteSelector from "../../../../components/clientes/ClienteSelector.jsx";
 import { CLIENTE_NUEVO, resolverCliente, validarCliente } from "../../../../components/clientes/clientes";
 import "./PedidoForm.css";
+import { formatBs } from "../../../../utils/money";
 
 const MAX_CANTIDAD = 1000000;
 
@@ -103,7 +104,7 @@ function PedidoForm({ clientes, productosDisponibles, onCrearCliente, onGuardar,
                   <option value="">Seleccione un producto</option>
                   {productosDisponibles.map(p => (
                     <option key={p.id} value={p.id} disabled={lineas.some(l => l.key !== linea.key && l.productoId === String(p.id))}>
-                      {p.name} - Bs. {Number(p.price).toFixed(2)}
+                      {p.name} - {formatBs(p.price)}
                     </option>
                   ))}
                 </select>
@@ -130,7 +131,7 @@ function PedidoForm({ clientes, productosDisponibles, onCrearCliente, onGuardar,
 
           <div className="pedido-total">
             <span>Total estimado <small>(el servidor confirma el importe final)</small></span>
-            <strong>Bs. {totalEstimado.toFixed(2)}</strong>
+            <strong>{formatBs(totalEstimado)}</strong>
           </div>
 
           {error && <div className="pedido-form-error" role="alert">{error}</div>}

@@ -4,7 +4,8 @@ import { Feedback } from '../components/Feedback';
 import { products } from '../services/products';
 import { PRODUCT_CATEGORIES, type Product } from '../types/product';
 
-export const money = (price: number) => new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' }).format(price);
+import { formatBs } from '../utils/money';
+export const money = formatBs;
 export function CatalogPage() {
   const [items, setItems] = useState<Product[]>([]);
   const [error, setError] = useState('');

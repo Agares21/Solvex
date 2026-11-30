@@ -229,3 +229,23 @@
   .my-list a > strong, .my-list a > span:last-child { display: none; }
   .store-footer { grid-template-columns: 1fr; }
 }
+
+/* Cancelación de pedidos */
+.my-cancel { margin-top: 8px; }
+.my-confirm { margin-top: 12px; padding: 18px; border-radius: 14px; background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--red); animation: store-rise 0.35s var(--ease-out); }
+.my-confirm p { margin: 6px 0 4px; color: var(--muted); }
+.cart-confirm-danger { background: var(--red); }
+.cart-confirm-danger:hover { background: var(--red-dark); }
+.steps-cancelled { animation: store-rise 0.4s var(--ease-out); }
+.steps li.current::before { animation: step-glow 2s ease-in-out infinite; }
+@keyframes step-glow { 50% { box-shadow: 0 0 0 8px var(--yellow-soft); } }
+.my-list li { animation: store-rise 0.4s var(--ease-out) backwards; }
+.my-list li:nth-child(2) { animation-delay: 0.05s; }
+.my-list li:nth-child(3) { animation-delay: 0.1s; }
+.my-list li:nth-child(4) { animation-delay: 0.15s; }
+.my-list li:nth-child(n+5) { animation-delay: 0.2s; }
+.my-stats div { animation: store-rise 0.45s var(--ease-out) backwards; }
+.my-stats div:nth-child(2) { animation-delay: 0.06s; }
+.my-stats div:nth-child(3) { animation-delay: 0.12s; }
+.my-stats div:nth-child(4) { animation-delay: 0.18s; }
+@media (prefers-reduced-motion: reduce) { .steps li.current::before, .nav-badge, .toast-icon { animation: none; } }

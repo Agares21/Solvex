@@ -41,7 +41,7 @@ it('busca un cliente y muestra solo sus pedidos y maquetas guardados en SQL Serv
   expect(within(pedidos).getAllByRole('row')).toHaveLength(2);
   expect(within(pedidos).getByRole('link', { name: codigoPedido(pedido.id) })).toBeDefined();
   expect(within(pedidos).queryByText(codigoPedido(pedidoAjeno.id))).toBeNull();
-  expect(within(pedidos).getByText('Bs. 25.00')).toBeDefined();
+  expect(within(pedidos).getByText('Bs 25,00')).toBeDefined();
   expect(within(pedidos).getByText('Pendiente')).toBeDefined();
   const maquetas = screen.getByRole('region', { name: /Trabajos de maquetas/ });
   expect(within(maquetas).getByRole('link', { name: codigoMaqueta(maqueta.id) })).toBeDefined();

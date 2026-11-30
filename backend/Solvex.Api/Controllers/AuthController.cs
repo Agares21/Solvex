@@ -52,4 +52,12 @@ public sealed class UsersController(IAuthService service) : ControllerBase
 
     [HttpPut("{id:int}/status"), ProducesResponseType(typeof(UserDto), 200), ProducesResponseType(404), ProducesResponseType(409)]
     public async Task<IActionResult> SetStatus(int id, UserStatusInput input, CancellationToken ct) => Ok(await service.SetStatusAsync(id, input.IsActive, User.UserId(), ct));
+
+    /// <summary>Asigna una contraseña nueva cuando el usuario la olvidó. Comunícala de forma privada.</summary>
+    [HttpPut("{id:int}/password"), ProducesResponseType(204), ProducesResponseType(400), ProducesResponseType(404)]
+    public async Task<IActionResult> ResetPassword(int id, ResetPasswordInput input, CancellationToken ct)
+    {
+        await service.ResetPasswordAsync(id, input, ct);
+        return NoContent();
+    }
 }

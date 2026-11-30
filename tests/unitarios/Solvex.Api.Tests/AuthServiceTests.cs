@@ -95,6 +95,28 @@ public sealed class AuthServiceTests
         await Service.LoginAsync(new() { Email = "admin@lacentral.bo", Password = "Nueva2026!" });
     }
 
+    [Fact]
+    public async Task Register_ReusesCustomerRegisteredAtTheCounterWithSameEmail()
+    {
+        repository.Customers.Add(new Customer { Id = 40, Name = "Ana Pérez", Email = "Ana@Correo.com", Phone = null });
+        var result = await Service.RegisterCustomerAsync(new() { FullName = "Ana P.", Email = "ana@correo.com", Phone = "70000000", Password = "Cliente2026!" });
+        Assert.Equal(40, result.User.CustomerId);
+        var customer = Assert.Single(repository.Customers);
+        Assert.Equal("Ana Pérez", customer.Name);
+        Assert.Equal("70000000", customer.Phone);
+    }
+
+    [Fact]
+    public async Task ResetPassword_LetsTheUserLogInWithTheNewPassword()
+    {
+        var employee = await Service.CreateUserAsync(new() { FullName = "Caja", Email = "caja@lacentral.bo", Password = "Caja2026!", Role = "Employee" });
+        await Assert.ThrowsAsync<ValidationException>(() => Service.ResetPasswordAsync(employee.Id, new() { NewPassword = "corta" }));
+        await Service.ResetPasswordAsync(employee.Id, new() { NewPassword = "Nueva2026!" });
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() => Service.LoginAsync(new() { Email = "caja@lacentral.bo", Password = "Caja2026!" }));
+        await Service.LoginAsync(new() { Email = "caja@lacentral.bo", Password = "Nueva2026!" });
+        await Assert.ThrowsAsync<UserNotFoundException>(() => Service.ResetPasswordAsync(999, new() { NewPassword = "Nueva2026!" }));
+    }
+
     private sealed class FakeTokens : ITokenService
     {
         private int count;
@@ -113,6 +135,8 @@ public sealed class AuthServiceTests
         public Task<int> CountActiveAdminsAsync(CancellationToken ct) => Task.FromResult(Users.Count(u => u.Role == UserRole.Admin && u.IsActive));
         public Task AddAsync(User user, CancellationToken ct) { user.Id = Users.Count + 1; Users.Add(user); return Task.CompletedTask; }
         public Task AddCustomerAsync(Customer customer, CancellationToken ct) { customer.Id = Customers.Count + 1; Customers.Add(customer); return Task.CompletedTask; }
+        public Task<Customer?> FindUnlinkedCustomerByEmailAsync(string email, CancellationToken ct) =>
+            Task.FromResult(Customers.FirstOrDefault(c => c.Email?.Trim().ToLowerInvariant() == email && !Users.Any(u => u.Customer == c || u.CustomerId == c.Id)));
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
     }
 }

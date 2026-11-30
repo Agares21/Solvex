@@ -20,6 +20,8 @@ public sealed record OrderDetailDto(int Id, int ProductId, string ProductCode, s
 public sealed record OrderSummaryDto(int Id, int CustomerId, string CustomerName, DateTimeOffset RegisteredAt, OrderStatus Status, decimal Total, bool IsOnline = false);
 public sealed record OrderDto(int Id, int CustomerId, string CustomerName, DateTimeOffset RegisteredAt, OrderStatus Status, string? Observations, decimal Total, IReadOnlyList<OrderDetailDto> Details, bool IsOnline = false);
 
+public sealed record PendingOnlineDto(int Count);
+
 public sealed class OrderStatusInput
 {
     [Required, EnumDataType(typeof(OrderStatus))] public OrderStatus? Status { get; init; }

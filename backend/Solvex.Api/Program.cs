@@ -24,6 +24,7 @@ builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<InventoryRepository>();
 builder.Services.AddScoped<IInventoryRepository>(sp => sp.GetRequiredService<InventoryRepository>());
 builder.Services.AddScoped<IPurchaseInventory>(sp => sp.GetRequiredService<InventoryRepository>());
+builder.Services.AddScoped<IOrderInventory>(sp => sp.GetRequiredService<InventoryRepository>());
 builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
 builder.Services.AddScoped<SupplierService>();
 builder.Services.AddScoped<IPurchaseRepository, PurchaseRepository>();

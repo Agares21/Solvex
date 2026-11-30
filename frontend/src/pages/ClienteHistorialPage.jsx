@@ -31,7 +31,8 @@ function ClienteHistorialPage() {
   if (!historial) return <div className="cliente-historial">{volver}<p className="notice" role="status">Cargando historial…</p></div>;
 
   const { customer, orders, mockups } = historial;
-  const totalPedidos = orders.reduce((suma, o) => suma + Number(o.total), 0);
+  // Los pedidos cancelados no suman al total del cliente.
+  const totalPedidos = orders.filter(o => o.status !== "Cancelled").reduce((suma, o) => suma + Number(o.total), 0);
   // Una maqueta cancelada ya no se cobra: su saldo no cuenta como pendiente.
   const saldoMaquetas = mockups.filter(m => m.status !== "Cancelled").reduce((suma, m) => suma + Number(m.pendingBalance), 0);
   const sinSolicitudes = orders.length === 0 && mockups.length === 0;

@@ -18,6 +18,7 @@ export function UsersPage() {
   const [filter, setFilter] = useState<Role | 'all'>('all');
   const [form, setForm] = useState<UserInput>(emptyForm), [formError, setFormError] = useState(''), [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [resetting, setResetting] = useState<AuthUser | null>(null), [newPassword, setNewPassword] = useState(''), [resetError, setResetError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,6 +52,19 @@ export function UsersPage() {
     finally { setBusyId(null); }
   }
 
+  async function resetPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!resetting) return;
+    if (newPassword.length < 8) { setResetError('La contraseña debe tener al menos 8 caracteres.'); return; }
+    setBusyId(resetting.id); setResetError(''); setMessage('');
+    try {
+      await usersApi.resetPassword(resetting.id, newPassword);
+      setMessage(`Nueva contraseña asignada a ${resetting.fullName}. Compártela de forma privada y pídele que la cambie en «Mi cuenta».`);
+      setResetting(null); setNewPassword('');
+    } catch (e) { setResetError(e instanceof Error ? e.message : 'No se pudo cambiar la contraseña.'); }
+    finally { setBusyId(null); }
+  }
+
   const visible = filter === 'all' ? users : users.filter(u => u.role === filter);
 
   return <div>
@@ -73,10 +87,20 @@ export function UsersPage() {
               <td><span className={`role-pill ${u.role}`}>{roleLabels[u.role]}</span></td>
               <td>{formatDate(u.lastLoginAt)}</td>
               <td>{u.isActive ? 'Activo' : <span className="status-off">Bloqueado</span>}</td>
-              <td>{u.id !== me?.id && <button type="button" className="secondary" disabled={busyId === u.id} onClick={() => toggle(u)}>
-                {u.isActive ? 'Bloquear' : 'Activar'}</button>}</td>
+              <td className="users-actions">{u.id !== me?.id && <>
+                <button type="button" className="secondary" disabled={busyId === u.id} onClick={() => { setResetting(u); setNewPassword(''); setResetError(''); }}>Restablecer contraseña</button>
+                <button type="button" className={`secondary${u.isActive ? ' danger' : ''}`} disabled={busyId === u.id} onClick={() => toggle(u)}>{u.isActive ? 'Bloquear' : 'Activar'}</button>
+              </>}</td>
             </tr>)}</tbody>
           </table></div>}
+        {resetting && <form className="users-reset" onSubmit={resetPassword} noValidate aria-label={`Restablecer contraseña de ${resetting.fullName}`}>
+          <strong>Nueva contraseña para {resetting.fullName}</strong>
+          <p className="muted">Úsalo cuando alguien olvidó su contraseña. La anterior deja de funcionar.</p>
+          {resetError && <div className="notice error" role="alert">{resetError}</div>}
+          <label>Contraseña nueva<input type="text" value={newPassword} onChange={e => setNewPassword(e.target.value)} autoComplete="off" autoFocus /></label>
+          <div className="actions"><button type="submit" disabled={busyId === resetting.id}>{busyId === resetting.id ? 'Guardando…' : 'Asignar contraseña'}</button>
+            <button type="button" className="secondary" onClick={() => setResetting(null)}>Cancelar</button></div>
+        </form>}
       </section>
       <section className="panel" aria-labelledby="new-user-title">
         <h2 id="new-user-title">Nueva cuenta de personal</h2>

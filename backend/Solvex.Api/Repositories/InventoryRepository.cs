@@ -19,8 +19,17 @@ public interface IPurchaseInventory
     Task ReceiveAsync(int productId, int quantity, int purchaseDetailId, string reason, CancellationToken ct);
 }
 
-public sealed class InventoryRepository(SolvexDbContext db) : IInventoryRepository, IPurchaseInventory
+/// <summary>Salida de existencias al entregar un pedido; comparte la transacción del pedido.</summary>
+public interface IOrderInventory
 {
+    Task DispatchAsync(int productId, int quantity, string reason, CancellationToken ct);
+}
+
+public sealed class InventoryRepository(SolvexDbContext db) : IInventoryRepository, IPurchaseInventory, IOrderInventory
+{
+    public async Task DispatchAsync(int productId, int quantity, string reason, CancellationToken ct) =>
+        await AdjustCoreAsync(productId, MovementType.Exit, quantity, reason, null, ct);
+
     public Task<List<StockDto>> GetStockAsync(int[]? ids, CancellationToken ct)
     {
         var query = db.Products.AsNoTracking();

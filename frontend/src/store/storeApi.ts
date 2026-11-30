@@ -28,9 +28,11 @@ export const myApi = {
   order: (id: number, signal?: AbortSignal) => request<MyOrder>(`/me/orders/${id}`, { signal }),
   placeOrder: (details: { productId: number; quantity: number }[], observations?: string) =>
     request<MyOrder>('/me/orders', { method: 'POST', body: JSON.stringify({ details, observations: observations?.trim() || null }) }),
+  /** Solo mientras el pedido siga pendiente. */
+  cancelOrder: (id: number) => request<MyOrder>(`/me/orders/${id}/cancel`, { method: 'POST' }),
   mockup: (id: number, signal?: AbortSignal) => request<MyMockup>(`/me/mockups/${id}`, { signal }),
 };
 
-export const bs = (value: number) => `Bs ${Number(value).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export { formatBs as bs } from '../utils/money';
 export const shortDate = (value: string) => new Date(value).toLocaleDateString('es-BO', { day: 'numeric', month: 'short', year: 'numeric' });
 export const availabilityLabel: Record<Availability, string> = { InStock: 'Disponible', LowStock: 'Últimas unidades', OutOfStock: 'Agotado' };

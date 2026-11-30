@@ -94,7 +94,7 @@ public sealed class SolvexDbContext(DbContextOptions<SolvexDbContext> options) :
         var order = modelBuilder.Entity<Order>();
         order.ToTable("Orders", table => {
             table.HasCheckConstraint("CK_Orders_Total", "[Total] >= 0");
-            table.HasCheckConstraint("CK_Orders_Status", "[Status] IN ('Pending', 'InProgress', 'Delivered')");
+            table.HasCheckConstraint("CK_Orders_Status", "[Status] IN ('Pending', 'InProgress', 'Delivered', 'Cancelled')");
         });
         order.HasKey(o => o.Id);
         order.Property(o => o.Status).HasConversion<string>().HasMaxLength(10);

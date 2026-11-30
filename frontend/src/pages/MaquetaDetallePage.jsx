@@ -7,7 +7,7 @@ import { mockupsApi } from "../services/sprint3";
 import { alertaEntrega, codigoMaqueta, fechaEntrega, fechaHora, horaEntrega } from "./maquetasFormato";
 import "./MaquetaDetallePage.css";
 
-const money = value => `Bs ${Number(value).toFixed(2)}`;
+import { formatBs as money } from "../utils/money";
 
 function MaquetaDetallePage() {
   const { id } = useParams(), navigate = useNavigate();

@@ -9,6 +9,9 @@ public sealed class OrdersController(IOrderService service) : ControllerBase
 {
     [HttpGet, ProducesResponseType(typeof(IReadOnlyList<OrderSummaryDto>), 200)]
     public async Task<IActionResult> List(CancellationToken ct) => Ok(await service.ListAsync(ct));
+    /// <summary>Cantidad de pedidos de la tienda en línea que siguen pendientes (aviso del panel).</summary>
+    [HttpGet("pending-online"), ProducesResponseType(typeof(PendingOnlineDto), 200)]
+    public async Task<IActionResult> PendingOnline(CancellationToken ct) => Ok(new PendingOnlineDto(await service.CountPendingOnlineAsync(ct)));
     [HttpGet("{id:int}"), ProducesResponseType(typeof(OrderDto), 200), ProducesResponseType(404)]
     public async Task<IActionResult> Get(int id, CancellationToken ct) => Ok(await service.GetAsync(id, ct));
     [HttpPost, ProducesResponseType(typeof(OrderDto), 201), ProducesResponseType(400), ProducesResponseType(404)]

@@ -16,7 +16,7 @@ import { catalogApi, myApi, type CatalogProduct } from './storeApi';
 vi.mock('./storeApi', async original => ({
   ...(await original<typeof import('./storeApi')>()),
   catalogApi: { products: vi.fn(), product: vi.fn(), categories: vi.fn(), allCategories: vi.fn() },
-  myApi: { history: vi.fn(), order: vi.fn(), placeOrder: vi.fn(), mockup: vi.fn() },
+  myApi: { history: vi.fn(), order: vi.fn(), placeOrder: vi.fn(), mockup: vi.fn(), cancelOrder: vi.fn() },
 }));
 vi.mock('../services/auth', () => ({ authApi: { me: vi.fn(() => new Promise(() => {})) } }));
 
@@ -116,4 +116,19 @@ it('Mis pedidos resume pedidos, maquetas y saldo pendiente', async () => {
   expect(screen.getByText('En proceso')).toBeDefined();
   expect(screen.getByText('Volcán · Colegio Don Bosco')).toBeDefined();
   expect(screen.getAllByText('Bs 100,00').length).toBeGreaterThan(0);
+});
+
+it('el cliente cancela su pedido pendiente con confirmación', async () => {
+  saveSession({ token: 't', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), user: customer });
+  const order = { id: 7, customerId: 9, customerName: 'Carla Rojas', registeredAt: '2026-11-30T12:00:00Z', status: 'Pending', observations: null, total: 2, isOnline: true,
+    details: [{ id: 1, productId: 2, productCode: 'LAP', productName: 'Lápiz HB', quantity: 1, unitPrice: 2, subtotal: 2 }] };
+  vi.mocked(myApi.order).mockResolvedValue(order);
+  vi.mocked(myApi.cancelOrder).mockResolvedValue({ ...order, status: 'Cancelled' });
+  renderStore('/tienda/mis-pedidos/7');
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Cancelar pedido' }));
+  await user.click(screen.getByRole('button', { name: 'Sí, cancelar' }));
+  expect(myApi.cancelOrder).toHaveBeenCalledWith(7);
+  expect(await screen.findByText('Cancelado')).toBeDefined();
+  expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
 });

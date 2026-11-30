@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { suppliersApi } from '../../../../services/purchasing';
 import { products as productsApi } from '../../../../services/products';
 import Dialog from '../Dialog';
+import { formatBs } from '../../../../utils/money';
 export default function CompraForm({ onGuardar, onCancelar }) {
   const [suppliers, setSuppliers] = useState([]), [catalog, setCatalog] = useState([]);
   const [supplierId, setSupplierId] = useState(''), [lines, setLines] = useState([{ key: 0, productId: '', quantity: '1', unitCost: '' }]);
@@ -34,7 +35,7 @@ export default function CompraForm({ onGuardar, onCancelar }) {
       <label className="compra-field">Costo unitario {index + 1} (Bs) *<input required type="number" min="0" max="99999999.99" step="0.01" value={line.unitCost} onChange={e => update(line.key, 'unitCost', e.target.value)}/></label>
       <button type="button" className="compra-remove-product" aria-label={`Quitar producto ${index + 1}`} disabled={lines.length === 1} onClick={() => setLines(rows => rows.filter(r => r.key !== line.key))}>×</button>
     </div>)}</div>
-    <div className="compra-grand-total"><span>Total estimado (el servidor calcula el importe final)</span><strong>Bs {estimate.toFixed(2)}</strong></div>
+    <div className="compra-grand-total"><span>Total estimado (el servidor calcula el importe final)</span><strong>{formatBs(estimate)}</strong></div>
     <div className="compra-form-actions"><button type="button" className="compra-cancel-button" onClick={onCancelar}>Cancelar</button><button type="submit" className="compra-modal-button" disabled={!suppliers.length || !catalog.length}>{busy ? 'Registrando…' : 'Registrar compra'}</button></div></fieldset></form>
     {!loading && error && <button type="button" className="secondary" disabled={busy} onClick={() => setVersion(v => v + 1)}>Recargar opciones</button>}
   </Dialog>;

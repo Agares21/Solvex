@@ -46,6 +46,10 @@ public sealed class MyAccountController(ICustomerService customers, IOrderServic
         return CreatedAtAction(nameof(Order), new { id = order.Id }, order);
     }
 
+    /// <summary>Cancela un pedido propio mientras siga pendiente.</summary>
+    [HttpPost("orders/{id:int}/cancel"), ProducesResponseType(typeof(OrderDto), 200), ProducesResponseType(404), ProducesResponseType(409)]
+    public async Task<IActionResult> CancelOrder(int id, CancellationToken ct) => Ok(await orders.CancelForCustomerAsync(User.CustomerId(), id, ct));
+
     [HttpGet("mockups/{id:int}"), ProducesResponseType(typeof(MockupDto), 200), ProducesResponseType(404)]
     public async Task<IActionResult> Mockup(int id, CancellationToken ct)
     {

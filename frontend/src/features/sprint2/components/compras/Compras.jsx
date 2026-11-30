@@ -4,7 +4,7 @@ import CompraForm from './CompraForm';
 import Dialog from '../Dialog';
 import '../../App.css';
 import './Compras.css';
-const money = n => new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' }).format(n);
+import { formatBs as money } from '../../../../utils/money';
 const date = value => new Date(value).toLocaleString('es-BO');
 export default function Compras() {
   const [items, setItems] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState('');

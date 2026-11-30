@@ -38,6 +38,12 @@ public sealed class UserInput
 
 public sealed class UserStatusInput { public bool IsActive { get; init; } }
 
+public sealed class ResetPasswordInput
+{
+    [Required(ErrorMessage = "Ingresa la nueva contraseña."), StringLength(128, MinimumLength = 8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
+    public string NewPassword { get; init; } = "";
+}
+
 public sealed class ChangePasswordInput
 {
     [Required(ErrorMessage = "Ingresa tu contraseña actual."), StringLength(128)]

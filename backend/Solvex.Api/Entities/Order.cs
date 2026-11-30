@@ -1,6 +1,6 @@
 namespace Solvex.Api.Entities;
 
-public enum OrderStatus { Pending = 1, InProgress = 2, Delivered = 3 }
+public enum OrderStatus { Pending = 1, InProgress = 2, Delivered = 3, Cancelled = 4 }
 
 public sealed class Order
 {

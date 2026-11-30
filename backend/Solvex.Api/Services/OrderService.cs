@@ -21,6 +21,9 @@ public interface IOrderService
     Task<OrderDto> CreateForCustomerAsync(int customerId, StoreOrderInput input, CancellationToken ct = default);
     /// <summary>Devuelve el pedido solo si pertenece al cliente; si no, responde como inexistente.</summary>
     Task<OrderDto> GetForCustomerAsync(int customerId, int id, CancellationToken ct = default);
+    /// <summary>El cliente puede cancelar su pedido solo mientras siga pendiente.</summary>
+    Task<OrderDto> CancelForCustomerAsync(int customerId, int id, CancellationToken ct = default);
+    Task<int> CountPendingOnlineAsync(CancellationToken ct = default);
 }
 
 public sealed class OrderService(IOrderRepository repository) : IOrderService
@@ -40,6 +43,8 @@ public sealed class OrderService(IOrderRepository repository) : IOrderService
     {
         var prepared = await ValidateAndPrepareAsync(input, ct);
         var order = await repository.FindForUpdateAsync(id, ct) ?? throw new OrderNotFoundException();
+        if (order.Status is OrderStatus.Delivered or OrderStatus.Cancelled)
+            throw new OrderStatusConflictException("Un pedido entregado o cancelado ya no se puede editar.");
         order.CustomerId = input.CustomerId;
         order.Observations = Clean(input.Observations);
         order.Details.Clear();
@@ -54,10 +59,12 @@ public sealed class OrderService(IOrderRepository repository) : IOrderService
         Validator.ValidateObject(input, new ValidationContext(input), true);
         var order = await repository.FindForUpdateAsync(id, ct) ?? throw new OrderNotFoundException();
         var next = input.Status!.Value;
-        if (order.Status == OrderStatus.Delivered && next != OrderStatus.Delivered)
-            throw new OrderStatusConflictException("El pedido ya fue entregado y no puede cambiar de estado.");
-        order.Status = next;
-        await repository.SaveAsync(ct);
+        if (next == order.Status) return Map(await repository.FindAsync(id, ct) ?? throw new OrderNotFoundException());
+        if (order.Status == OrderStatus.Delivered) throw new OrderStatusConflictException("El pedido ya fue entregado y no puede cambiar de estado.");
+        if (order.Status == OrderStatus.Cancelled) throw new OrderStatusConflictException("El pedido está cancelado y no puede cambiar de estado.");
+        // Entregar descuenta del inventario en la misma transacción; si falta stock no cambia nada.
+        if (next == OrderStatus.Delivered) await repository.DeliverAsync(order, ct);
+        else { order.Status = next; await repository.SaveAsync(ct); }
         return Map(await repository.FindAsync(id, ct) ?? throw new OrderNotFoundException());
     }
     public async Task<OrderDto> CreateForCustomerAsync(int customerId, StoreOrderInput input, CancellationToken ct = default)
@@ -82,6 +89,18 @@ public sealed class OrderService(IOrderRepository repository) : IOrderService
         var order = await repository.FindAsync(id, ct);
         return order is not null && order.CustomerId == customerId ? Map(order) : throw new OrderNotFoundException();
     }
+    public async Task<OrderDto> CancelForCustomerAsync(int customerId, int id, CancellationToken ct = default)
+    {
+        var order = await repository.FindForUpdateAsync(id, ct);
+        if (order is null || order.CustomerId != customerId) throw new OrderNotFoundException();
+        if (order.Status != OrderStatus.Pending)
+            throw new OrderStatusConflictException(order.Status == OrderStatus.Cancelled ? "El pedido ya estaba cancelado."
+                : "La librería ya está preparando tu pedido. Comunícate con nosotros para cancelarlo.");
+        order.Status = OrderStatus.Cancelled;
+        await repository.SaveAsync(ct);
+        return Map(await repository.FindAsync(id, ct) ?? throw new OrderNotFoundException());
+    }
+    public Task<int> CountPendingOnlineAsync(CancellationToken ct = default) => repository.CountPendingOnlineAsync(ct);
     private async Task<List<OrderDetail>> ValidateAndPrepareAsync(OrderInput input, CancellationToken ct)
     {
         Validator.ValidateObject(input, new ValidationContext(input), true);

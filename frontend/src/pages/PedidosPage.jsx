@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Dialog from "../features/sprint2/components/Dialog.jsx";
 import PedidoForm from "../features/sprint2/components/pedidos/PedidoForm.jsx";
 import { customersApi, ordersApi } from "../services/sprint3";
@@ -14,6 +14,9 @@ function PedidosPage() {
   const [busqueda, setBusqueda] = useState(""), [estado, setEstado] = useState("Todos");
   const [mostrarFormulario, setMostrarFormulario] = useState(false), [mensaje, setMensaje] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // ?online=1 llega desde el aviso de pedidos en línea del menú lateral.
+  const [params, setParams] = useSearchParams();
+  const soloEnLinea = params.get("online") === "1";
   // Mientras se guarda, la ventana no se puede cerrar con Escape ni con clic afuera.
   const bloquear = accion => async input => { setGuardando(true); try { return await accion(input); } finally { setGuardando(false); } };
 
@@ -46,7 +49,7 @@ function PedidosPage() {
   }
 
   const texto = busqueda.trim().toLowerCase();
-  const filtrados = pedidos.filter(p => (estado === "Todos" || p.status === estado)
+  const filtrados = pedidos.filter(p => (estado === "Todos" || p.status === estado) && (!soloEnLinea || (p.isOnline && p.status === "Pending"))
     && `${codigoPedido(p.id)} ${p.id} ${p.customerName}`.toLowerCase().includes(texto));
   const contar = status => pedidos.filter(p => p.status === status).length;
   const stat = valor => (loading || error ? "—" : valor);
@@ -60,8 +63,13 @@ function PedidosPage() {
     {mensaje && <p className="notice success" role="status">{mensaje}</p>}
     {error && <div className="notice error" role="alert">{error} <button className="secondary pedidos-reintentar" onClick={() => setVersion(v => v + 1)}>Reintentar</button></div>}
 
+    {soloEnLinea && <div className="pedidos-filtro-online" role="status">
+      <span>🛍️ Mostrando pedidos de la tienda en línea que esperan atención.</span>
+      <button type="button" className="secondary" onClick={() => setParams({})}>Ver todos los pedidos</button>
+    </div>}
+
     <div className="pedidos-stats">
-      {[["Total de pedidos", pedidos.length], ["Pendientes", contar("Pending")], ["En proceso", contar("InProgress")], ["Entregados", contar("Delivered")]]
+      {[["Total de pedidos", pedidos.length], ["Pendientes", contar("Pending")], ["En proceso", contar("InProgress")], ["Entregados", contar("Delivered")], ["Cancelados", contar("Cancelled")]]
         .map(([label, value]) => <div className="pedido-stat-card" key={label}><span className="pedido-stat-label">{label}</span><strong>{stat(value)}</strong></div>)}
     </div>
 

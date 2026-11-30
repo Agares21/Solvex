@@ -226,7 +226,7 @@ namespace Solvex.Api.Data.Migrations
 
                     b.ToTable("Orders", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Orders_Status", "[Status] IN ('Pending', 'InProgress', 'Delivered')");
+                            t.HasCheckConstraint("CK_Orders_Status", "[Status] IN ('Pending', 'InProgress', 'Delivered', 'Cancelled')");
 
                             t.HasCheckConstraint("CK_Orders_Total", "[Total] >= 0");
                         });

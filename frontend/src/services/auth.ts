@@ -18,4 +18,5 @@ export const usersApi = {
   list: (signal?: AbortSignal) => request<AuthUser[]>('/users', { signal }),
   create: (input: UserInput) => request<AuthUser>('/users', post(input)),
   setStatus: (id: number, isActive: boolean) => request<AuthUser>(`/users/${id}/status`, { method: 'PUT', body: JSON.stringify({ isActive }) }),
+  resetPassword: (id: number, newPassword: string) => request<void>(`/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ newPassword }) }),
 };

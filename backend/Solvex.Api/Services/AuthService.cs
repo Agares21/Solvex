@@ -21,6 +21,8 @@ public interface IAuthService
     Task<IReadOnlyList<UserDto>> ListUsersAsync(CancellationToken ct = default);
     Task<UserDto> CreateUserAsync(UserInput input, CancellationToken ct = default);
     Task<UserDto> SetStatusAsync(int id, bool isActive, int currentUserId, CancellationToken ct = default);
+    /// <summary>Un administrador asigna una contraseña nueva a otra cuenta (olvido de contraseña).</summary>
+    Task ResetPasswordAsync(int id, ResetPasswordInput input, CancellationToken ct = default);
     /// <summary>Crea el primer administrador si todavía no existe ninguno. Devuelve true si lo creó.</summary>
     Task<bool> EnsureAdminAsync(string fullName, string email, string password, CancellationToken ct = default);
 }
@@ -47,11 +49,18 @@ public sealed class AuthService(IUserRepository repository, ITokenService tokens
         var name = RequiredText(input.FullName, "Ingresa tu nombre completo.");
         var email = NormalizeEmail(input.Email);
         if (await repository.EmailExistsAsync(email, ct)) throw new DuplicateEmailException();
-        var customer = new Customer { Name = name, Email = email, Phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim() };
+        var phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
+        // Si la librería ya lo registró en mostrador con ese correo, la cuenta usa esa ficha y conserva su historial.
+        var customer = await repository.FindUnlinkedCustomerByEmailAsync(email, ct);
+        if (customer is null)
+        {
+            customer = new Customer { Name = name, Email = email, Phone = phone };
+            await repository.AddCustomerAsync(customer, ct);
+        }
+        else customer.Phone ??= phone;
         var user = NewUser(name, email, UserRole.Customer, input.Password);
         user.Customer = customer;
         user.LastLoginAt = user.CreatedAt;
-        await repository.AddCustomerAsync(customer, ct);
         await repository.AddAsync(user, ct);
         await repository.SaveAsync(ct);
         return Issue(user);
@@ -98,6 +107,14 @@ public sealed class AuthService(IUserRepository repository, ITokenService tokens
         user.IsActive = isActive;
         await repository.SaveAsync(ct);
         return Map(user);
+    }
+
+    public async Task ResetPasswordAsync(int id, ResetPasswordInput input, CancellationToken ct = default)
+    {
+        Validator.ValidateObject(input, new ValidationContext(input), true);
+        var user = await repository.FindAsync(id, ct) ?? throw new UserNotFoundException();
+        user.PasswordHash = hasher.HashPassword(user, input.NewPassword);
+        await repository.SaveAsync(ct);
     }
 
     public async Task<bool> EnsureAdminAsync(string fullName, string email, string password, CancellationToken ct = default)
