@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Feedback } from '../components/Feedback';
 import { useStock } from '../components/useStock';
 import { inventory } from '../services/inventory';
+import { downloadCsv } from '../services/reports';
 import type { Movement, MovementType } from '../types/inventory';
 
 export function InventoryPage() {
@@ -12,7 +13,7 @@ export function InventoryPage() {
   const [query, setQuery] = useState(''); const [selectedId, setSelectedId] = useState<number>();
   const [type, setType] = useState<MovementType>('Entry'); const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState(''); const [busy, setBusy] = useState(false);
-  const [formError, setFormError] = useState(''); const [success, setSuccess] = useState('');
+  const [formError, setFormError] = useState(''); const [success, setSuccess] = useState(''); const [exportError, setExportError] = useState('');
   const [movements, setMovements] = useState<Movement[]>([]); const [historyError, setHistoryError] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false); const [historyVersion, setHistoryVersion] = useState(0);
   const selected = items.find(p => p.productId === selectedId);
@@ -29,7 +30,7 @@ export function InventoryPage() {
       .finally(() => { if (!controller.signal.aborted) setHistoryLoading(false); });
     return () => controller.abort();
   }, [selectedId, historyVersion]);
-  return <><div className="page-heading" data-icon="📦"><div><p className="eyebrow">CONTROL DE INVENTARIO</p><h1>Existencias claras.</h1><p className="muted">Registra entradas y salidas con su motivo y consulta el historial.</p></div><button className="secondary" disabled={loading || busy} onClick={refresh}>Actualizar existencias</button></div>
+  return <><div className="page-heading" data-icon="📦"><div><p className="eyebrow">CONTROL DE INVENTARIO</p><h1>Existencias claras.</h1><p className="muted">Registra entradas y salidas con su motivo y consulta el historial.</p></div><button className="secondary" disabled={loading || busy} onClick={refresh}>Actualizar existencias</button><button className="secondary" onClick={async () => { try { setExportError(''); await downloadCsv('inventory', { search: query }); } catch (e) { setExportError((e as Error).message); } }}>Exportar CSV</button></div>
     <HowTo>
       <p>Aquí ves cuántas unidades hay de cada producto y registras los cambios que no vienen de una compra ni de un pedido: un conteo inicial, productos dañados, una corrección, etc.</p>
       <ul>
@@ -41,6 +42,7 @@ export function InventoryPage() {
     <Feedback error={error} loading={loading} loadingMessage="Consultando existencias…"/>
     {error && <button onClick={refresh}>Reintentar</button>}
     {success && <p className="notice success" role="status">{success}</p>}
+    {exportError && <p className="notice error" role="alert">{exportError}</p>}
     {!error && !loading && <section className="panel catalog"><div className="catalog-heading"><h2>Stock por producto</h2><label className="search">Buscar por nombre o código<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar productos…"/></label></div>
       <div className="inventory-filters" role="group" aria-label="Filtrar existencias">
         {([['all', `Todos · ${items.length}`], ['low', `Stock bajo · ${items.filter(p => p.isActive && p.stock > 0 && p.stock <= LOW_STOCK).length}`], ['out', `Sin stock · ${items.filter(p => p.stock === 0).length}`]] as const)

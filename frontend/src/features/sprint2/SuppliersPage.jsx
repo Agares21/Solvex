@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { suppliersApi } from '../../services/purchasing';
+import { downloadCsv } from '../../services/reports';
 import ProveedorForm from './components/proveedores/ProveedorForm';
 import SupplierModal from './components/SupplierModal';
 import './App.css';
@@ -33,7 +34,7 @@ export default function SuppliersPage() {
     {error && <div className="notice error" role="alert">{error} <button onClick={() => setVersion(v => v + 1)}>Reintentar</button></div>}
     <section className="stats-grid"><div className="stat-card"><div className="stat-icon yellow">👥</div><div><span>Total de proveedores</span><h3>{loading || error ? '—' : suppliers.length}</h3><small>Registrados en SQL Server</small></div></div><div className="stat-card"><div className="stat-icon blue">✉</div><div><span>Con correo</span><h3>{loading || error ? '—' : suppliers.filter(s => s.email).length}</h3><small>Contactos por correo</small></div></div><div className="stat-card"><div className="stat-icon orange">☎</div><div><span>Con teléfono</span><h3>{loading || error ? '—' : suppliers.filter(s => s.phone).length}</h3><small>Contactos telefónicos</small></div></div></section>
     <section className="supplier-section"><div className="section-header"><div><h2>Directorio de proveedores</h2><p>Busca por nombre o identificador.</p></div><button className="add-button" onClick={() => setModal({ mode: 'create' })}>＋ Nuevo proveedor</button></div>
-      <label className="search-container"><span className="sr-only">Buscar proveedores</span><input type="search" placeholder="Buscar por nombre o identificador..." value={search} onChange={e => setSearch(e.target.value)}/></label>
+      <label className="search-container"><span className="sr-only">Buscar proveedores</span><input type="search" maxLength="150" placeholder="Buscar por ID, nombre o identificador..." value={search} onChange={e => setSearch(e.target.value)}/></label><button className="secondary" onClick={async () => { try { setError(''); await downloadCsv('suppliers', { search }); } catch (e) { setError(e.message); } }}>Exportar CSV</button>
       {loading && <p className="notice" role="status">Cargando proveedores…</p>}
       {detailBusy && <p role="status">Consultando detalle…</p>}
       {!loading && !error && <div className="table-container"><table><thead><tr><th>IDENTIFICADOR</th><th>PROVEEDOR</th><th>CONTACTO</th><th>TELÉFONO</th><th>CORREO</th><th>ACCIÓN</th></tr></thead><tbody>{visible.map(s => <tr key={s.id}><td><span className="supplier-id">{s.identifier}</span></td><td><strong>{s.name}</strong></td><td>{s.contactName || '—'}</td><td>{s.phone || '—'}</td><td>{s.email || '—'}</td><td><button className="view-button" disabled={detailBusy} onClick={() => view(s.id)}>Ver detalles →</button></td></tr>)}</tbody></table>{visible.length === 0 && <div className="empty-state"><h3>{search ? 'Sin coincidencias' : 'Todavía no hay proveedores'}</h3><p>{search ? 'Prueba otro nombre o identificador.' : 'Registra tu primer proveedor para comenzar.'}</p></div>}</div>}
